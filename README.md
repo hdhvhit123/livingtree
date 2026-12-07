@@ -9,7 +9,7 @@ Cây ảo 3D lớn lên từ **lời tâm sự**, **giọng nói** và **cảm x
 
 Người dùng **không chọn dáng cây**. Lúc gieo hạt, ứng dụng đọc lời kể (từ khóa chủ đề, độ dài câu, dấu chấm than/hỏi) và giọng nói (năng lượng, cao độ, biến thiên, nhịp, độ mềm) để suy ra **1 trong 13 loài cây**: Sồi, Thông, Liễu rủ, Anh đào, Mai vàng, Phượng vĩ, Bạch dương, Phong, Bạch quả, Bằng lăng, Bàng, Cây si và Cổ thụ màu nước. Mỗi loài có kiến trúc cành riêng (thân xuyên ngọn, cành tầng, cành rủ, tán ô, rễ phụ...), lá vẽ thủ tục có gân/răng cưa/thùy, vỏ cây có vân.
 
-Trong cùng một loài, các tham số liên tục (chiều cao, góc cành, độ uốn, mật độ lá...) cũng đến từ lời kể và giọng nói, nên hai người kể khác nhau sẽ có hai cây khác nhau. Phân tích chạy trên máy; nếu bật Cây lắng nghe (DeepSeek), lời kể được gửi qua máy chủ trung gian để AI góp ý. Đây là ánh xạ sáng tạo, không phải đánh giá tâm lý.
+Trong cùng một loài, các tham số liên tục (chiều cao, góc cành, độ uốn, mật độ lá...) cũng đến từ lời kể và giọng nói, nên hai người kể khác nhau sẽ có hai cây khác nhau. Phân tích chạy trên máy; nếu bật Cây lắng nghe (AI), lời kể được gửi qua máy chủ trung gian để AI góp ý. Đây là ánh xạ sáng tạo, không phải đánh giá tâm lý.
 
 Sau khi gieo: lớn theo 30 ngày (tối đa 3 điểm chăm sóc/ngày), cảm xúc do cây tự cảm nhận từ lời kể và giọng nói (người chơi không chọn) nắn dáng và màu cây (không trừng phạt cảm xúc buồn), mỗi lần tâm sự làm tán dày hơn, hoa ký ức gắn lên cành.
 
@@ -47,5 +47,5 @@ android/              dự án Android do Capacitor tạo (đã thêm quyền mi
 - Loài thứ 13 "Cổ thụ màu nước" dùng nguyên Watercolor Tree 2; cảm xúc đổi màu lá, ánh sáng và gió.
 - Cài đặt → Nét vẽ: chuyển giữa "Màu nước" và "Tả thực".
 
-## Cây lắng nghe (DeepSeek)
-Người chơi không chọn cảm xúc. Cây tự cảm nhận tâm trạng từ lời kể và giọng nói, bằng DeepSeek qua máy chủ trung gian `server/worker.js` (Cloudflare Worker). Khi không có máy chủ hoặc mất mạng, cây dùng bộ đọc trên máy. Địa chỉ Worker được gắn lúc build từ biến kho `LG_AI_URL`, giao diện không có cài đặt AI. Cách bật: xem `server/HUONG-DAN.md`. Khóa DeepSeek chỉ nằm trong Worker, không nằm trong APK.
+## Cây lắng nghe (AI)
+Người chơi không chọn cảm xúc. Cây tự cảm nhận tâm trạng từ lời kể và giọng nói, bằng mô hình AI (SubQ mặc định; DeepSeek hoặc nền tảng chuẩn OpenAI khác) qua máy chủ trung gian `server/worker.js` (Cloudflare Worker). Khi không có máy chủ hoặc mất mạng, cây dùng bộ đọc trên máy. Địa chỉ Worker được gắn lúc build từ biến kho `LG_AI_URL`, giao diện không có cài đặt AI. Cách bật: xem `server/HUONG-DAN.md`. Khóa API chỉ nằm trong Worker, không nằm trong APK.

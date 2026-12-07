@@ -1,13 +1,14 @@
 /*
- * Living Garden · Cây lắng nghe — máy chủ trung gian gọi DeepSeek
+ * Living Garden · Cây lắng nghe — máy chủ trung gian gọi mô hình AI
  * Cloudflare Worker, một tệp duy nhất, không cần cài gì thêm.
  *
  * Biến môi trường (Settings > Variables and Secrets của Worker):
- *   DEEPSEEK_API_KEY  (Secret, bắt buộc)  khóa API từ platform.deepseek.com
- *   ALLOW_ORIGINS     (tùy chọn) danh sách nguồn được gọi, cách nhau dấu phẩy.
- *                     Để trống = cho phép mọi nguồn (app Android gọi từ https://localhost).
- *   DEEPSEEK_MODEL    (tùy chọn) mặc định deepseek-flash
- *   DEEPSEEK_THINKING (tùy chọn) "enabled" để mô hình suy nghĩ trước (chậm hơn), mặc định "disabled"
+ *   AI_PROVIDER   (tùy chọn) "subq" | "deepseek" | "openai" (nền tảng chuẩn OpenAI khác). Mặc định "subq".
+ *   AI_API_KEY    (Secret, bắt buộc) khóa API của nền tảng (với DeepSeek vẫn nhận tên cũ DEEPSEEK_API_KEY)
+ *   AI_MODEL      (tùy chọn) tên mô hình. Mặc định: subq-snap-1.3 / deepseek-flash
+ *   AI_BASE_URL   (tùy chọn, bắt buộc với "openai") địa chỉ API, ví dụ https://api.openai.com/v1
+ *   ALLOW_ORIGINS (tùy chọn) danh sách nguồn được gọi, cách nhau dấu phẩy. Để trống = mọi nguồn.
+ *   DEEPSEEK_THINKING (tùy chọn, chỉ DeepSeek) "enabled" để mô hình suy nghĩ trước (chậm hơn)
  *
  * Khóa API chỉ nằm ở đây, không bao giờ nằm trong APK hay trang web.
  * Lời tâm sự không được lưu lại trên máy chủ này.
@@ -16,6 +17,29 @@
 const EMOTIONS = ['joy', 'calm', 'grateful', 'excited', 'sad', 'anxious', 'angry', 'tired'];
 const SPECIES = ['oak', 'pine', 'willow', 'cherry', 'mai', 'flame', 'birch', 'maple', 'ginkgo', 'crape', 'bang', 'banyan', 'ancient'];
 const MAX_TEXT = 4000;
+const PRESETS = {
+  deepseek: {base: 'https://api.deepseek.com', model: 'deepseek-flash'},
+  subq: {base: 'https://api.subq.ai/v1', model: 'subq-snap-1.3'},
+  openai: {base: '', model: ''},
+};
+function provider(env) {
+  const want = (env.AI_PROVIDER || '').toLowerCase();
+  const id = PRESETS[want] ? want : (env.DEEPSEEK_API_KEY && !env.AI_API_KEY ? 'deepseek' : 'subq');
+  const p = PRESETS[id];
+  return {id, base: (env.AI_BASE_URL || p.base).replace(/\/+$/, ''), model: env.AI_MODEL || p.model, key: env.AI_API_KEY || env.DEEPSEEK_API_KEY || env.SUBQ_API_KEY || ''};
+}
+// Lược đồ JSON cố định cho nền tảng hỗ trợ structured outputs (SubQ)
+const SCHEMA = {
+  type: 'object', additionalProperties: false,
+  required: ['emotion', 'intensity', 'valence', 'arousal', 'crisis', 'reply', 'species'],
+  properties: {
+    emotion: {type: 'string', enum: EMOTIONS},
+    intensity: {type: 'integer', enum: [1, 2, 3]},
+    valence: {type: 'number'}, arousal: {type: 'number'},
+    crisis: {type: 'boolean'}, reply: {type: 'string'},
+    species: {type: 'object', additionalProperties: false, required: SPECIES, properties: Object.fromEntries(SPECIES.map(k => [k, {type: 'number'}]))},
+  },
+};
 
 const SYSTEM = `Bạn là "Cây lắng nghe" trong trò chơi Living Garden: một cái cây ảo lớn lên trong 30 ngày nhờ những lời tâm sự của người chơi.
 Người chơi KHÔNG tự chọn cảm xúc. Bạn đọc lời kể (tiếng Việt, có thể là chữ chuyển từ giọng nói nên thiếu dấu câu hoặc sai chính tả) và các số đo giọng nói (nếu có), rồi tự cảm nhận tâm trạng của họ.
@@ -85,27 +109,35 @@ function validate(raw, mode) {
   };
 }
 
-async function askDeepSeek(env, payload) {
-  const r = await fetch('https://api.deepseek.com/chat/completions', {
+function requestBody(pv, env, payload) {
+  const messages = [
+    {role: 'system', content: SYSTEM},
+    {role: 'user', content: 'Dữ liệu (json):\n' + JSON.stringify(payload)},
+  ];
+  if (pv.id === 'subq') {
+    const reasoning = /savant/.test(pv.model);
+    // SubQ: nhiệt độ cố định, ép đúng lược đồ JSON; Savant luôn suy nghĩ nên cần nhiều token hơn
+    return {model: pv.model, messages, stream: false, max_tokens: reasoning ? 16000 : 900, ...(reasoning ? {reasoning_effort: 'low'} : {}),
+      response_format: {type: 'json_schema', json_schema: {name: 'tree_feeling', strict: true, schema: SCHEMA}}};
+  }
+  if (pv.id === 'deepseek') {
+    const think = env.DEEPSEEK_THINKING === 'enabled';
+    return {model: pv.model, messages, thinking: {type: think ? 'enabled' : 'disabled'}, response_format: {type: 'json_object'}, max_tokens: think ? 4000 : 700, temperature: 0.7};
+  }
+  return {model: pv.model, messages, response_format: {type: 'json_object'}, max_tokens: 900, temperature: 0.7};
+}
+
+async function askModel(pv, env, payload) {
+  const r = await fetch(pv.base + '/chat/completions', {
     method: 'POST',
-    headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + env.DEEPSEEK_API_KEY},
-    body: JSON.stringify({
-      model: env.DEEPSEEK_MODEL || 'deepseek-flash',
-      thinking: {type: env.DEEPSEEK_THINKING === 'enabled' ? 'enabled' : 'disabled'},
-      response_format: {type: 'json_object'},
-      max_tokens: env.DEEPSEEK_THINKING === 'enabled' ? 4000 : 700,
-      temperature: 0.7,
-      messages: [
-        {role: 'system', content: SYSTEM},
-        {role: 'user', content: 'Dữ liệu (json):\n' + JSON.stringify(payload)},
-      ],
-    }),
+    headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pv.key},
+    body: JSON.stringify(requestBody(pv, env, payload)),
   });
-  if (!r.ok) throw Object.assign(new Error('deepseek ' + r.status), {status: r.status});
+  if (!r.ok) throw Object.assign(new Error('upstream ' + r.status), {status: r.status});
   const data = await r.json();
   const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
   if (!content || !content.trim()) throw new Error('empty');
-  return JSON.parse(content);
+  return JSON.parse(content.replace(/^```(?:json)?\s*|\s*```$/g, ''));
 }
 
 export default {
@@ -115,7 +147,8 @@ export default {
     if (req.method === 'GET') return json({ok: true, name: 'living-garden-listener'}, 200, h);
     if (req.method !== 'POST') return json({error: 'method'}, 405, h);
     if (h['Access-Control-Allow-Origin'] === 'null') return json({error: 'origin'}, 403, h);
-    if (!env.DEEPSEEK_API_KEY) return json({error: 'missing_key'}, 500, h);
+    const pv = provider(env);
+    if (!pv.key || !pv.base || !pv.model) return json({error: 'missing_key'}, 500, h);
 
     let body;
     try { body = await req.json(); } catch (e) { return json({error: 'bad_json'}, 400, h); }
@@ -125,10 +158,10 @@ export default {
     if (!text.trim() && !voice) return json({error: 'empty'}, 400, h);
     const payload = {mode, text, voice, plantDay: num(body.day, 0, 10000)};
 
-    // Thử tối đa 2 lần: JSON mode đôi khi trả về nội dung rỗng
+    // Thử tối đa 2 lần: đôi khi mô hình trả về nội dung rỗng
     for (let i = 0; i < 2; i++) {
       try {
-        const out = validate(await askDeepSeek(env, payload), mode);
+        const out = validate(await askModel(pv, env, payload), mode);
         if (out) return json(out, 200, h);
       } catch (e) {
         if (e.status === 401 || e.status === 402) return json({error: e.status === 402 ? 'no_balance' : 'bad_key'}, 502, h);

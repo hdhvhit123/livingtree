@@ -171,7 +171,7 @@ function feelLocal(text, voice) {
   const e = EMO[emotion];
   return {emotion, intensity: crisis || lvl > 2.5 ? 3 : lvl > 1.1 ? 2 : 1, valence: e.v, arousal: ar ?? e.a, crisis, reply: '', by: 'local'};
 }
-// Cây lắng nghe (AI): gọi qua máy chủ trung gian (server/worker.js), máy chủ đó giữ khóa DeepSeek
+// Cây lắng nghe (AI): gọi qua máy chủ trung gian (server/worker.js), máy chủ đó giữ khóa API (SubQ/DeepSeek...)
 // Địa chỉ máy chủ gắn sẵn lúc build (biến LG_AI_URL của kho GitHub), người chơi không thấy và không phải cài gì
 const aiUrl = () => window.LG_AI_URL || '';
 const aiOn = () => !!aiUrl();
