@@ -1,0 +1,10 @@
+00GameDevs exported assets (https://00gamedevs.com) — MIT License
+Copyright (c) 2026 00GameDevs (@00vchannel)
+Files: round-tree.js, pine-tree.js, grass-clump.js, flower-clump.js, watercolor-tree-v4.js
+Each file keeps its full MIT notice at the top. Downloaded unmodified; SHA-256 checked against catalog.v2.json:
+round-tree.js          8c26cde6d2412bb0f3d3af06b463214aa41b9307f40483cfe2cd3d0624f9791e
+pine-tree.js           328a1fa0409073bb089eb8a2cc1428bcb1eba3a803388914a8fd2d6f15d43d77
+grass-clump.js         cdffc772d34ad2b014aaa12cd0d1be9ea25176258f36bdd38bd55929664cc4ed
+flower-clump.js        0c6ca70d6bf88087660e60083529a6e354b75da3bd2073f1c3671d42fa862e17
+watercolor-tree-v4.js  9ecd799214c84aa26e8532a816133c32616f1de54e06cd3d4b25acef5aade7d3
+Third-party dependency: Three.js (MIT, three.js authors).

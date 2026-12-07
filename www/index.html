@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Living Garden 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: dịu dàng, ấm áp, không phán xét — như một góc vườn nhỏ ban mai.
+   IDEA: một cái cây sống giữa khoảng cỏ nhỏ; bầu trời phía sau đổi theo cảm xúc bạn kể.
+   PICTURE: cây 3D procedural xoay được trên thảm cỏ, chiếm phần lớn màn hình.
+   COLOUR and TYPE: xanh sage, kem ấm, hồng pastel làm điểm nhấn; Nunito bo tròn.
+   LAYOUT: sân khấu 3D bên trái, bảng chăm sóc bên phải; dưới 860px xếp chồng: cây trên, bảng dưới. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4efe6,#141a17);--ink:light-dark(#23302a,#e8efe9);--soft:light-dark(#5d6b63,#a9b8ae);
+ --panel:light-dark(rgba(255,252,246,.92),rgba(24,32,28,.92));--line:light-dark(#e2dccf,#2c3a33);
+ --sage:#7d9b76;--sage2:light-dark(#e6eee1,#24322a);--pink:#ef9fb3;--chip:light-dark(#fff,#1e2823)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 18px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.primary{background:var(--sage);color:#fff;box-shadow:none;font-weight:800}
+button:disabled{opacity:.5;cursor:default}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:100vh;height:100dvh}
+.stage{position:relative;overflow:hidden;background:var(--sky,linear-gradient(#dfeee6,#f7efe2));transition:background 1.2s}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:absolute;left:16px;right:16px;top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.card{background:var(--panel);border-radius:20px;padding:12px 16px;box-shadow:0 6px 24px rgba(30,50,40,.12);backdrop-filter:blur(8px)}
+.hud h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.hud .meta{color:var(--soft);font-size:14px}
+.bar{height:8px;border-radius:9px;background:var(--sage2);overflow:hidden;margin-top:8px;width:220px;max-width:100%}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sage),#b8d38f);border-radius:9px;transition:width .8s}
+.climate{font-size:14px;text-align:right;max-width:240px}
+.climate b{display:block;font-size:16px}
+.toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(520px,92%);text-align:center;opacity:0;transition:opacity .5s;pointer-events:none}
+.toast.on{opacity:1}
+.hint{position:absolute;left:16px;bottom:16px;font-size:13px;color:var(--soft)}
+.panel{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;gap:4px;padding:10px;overflow-x:auto;border-bottom:1px solid var(--line);flex:none}
+.tabs button{flex:none;box-shadow:none;background:transparent;padding:0 14px;font-weight:600;color:var(--soft)}
+.tabs button[aria-selected=true]{background:var(--sage2);color:var(--ink)}
+.view{padding:18px;overflow-y:auto;flex:1}
+.view[hidden]{display:none}
+h2{font-size:20px;margin:0 0 4px;line-height:1.2}
+h3{font-size:16px;margin:18px 0 8px}
+p.small,.small{font-size:13px;color:var(--soft);margin:4px 0}
+.emos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.emo{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:16px;min-height:72px;font-size:13px;font-weight:600}
+.emo i{width:26px;height:26px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
+.emo[aria-pressed=true]{box-shadow:0 0 0 2px var(--c) inset;background:color-mix(in srgb,var(--c) 18%,var(--chip))}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg button{padding:0 14px}.seg button[aria-pressed=true]{background:var(--sage);color:#fff;box-shadow:none}
+textarea,input[type=text]{width:100%;border-radius:14px;border:1px solid var(--line);background:var(--chip);padding:10px 12px;font-size:16px}
+textarea{min-height:84px;resize:vertical}
+label.check{display:flex;gap:10px;align-items:center;margin:10px 0;min-height:44px}
+label.check input{width:20px;height:20px;accent-color:var(--sage)}
+.voice{border:1px dashed var(--line);border-radius:16px;padding:12px;margin-top:12px}
+.meter{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.meter span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.mbar{height:8px;border-radius:9px;background:var(--sage2);overflow:hidden}.mbar i{display:block;height:100%;background:var(--c,var(--sage))}
+.reply{background:var(--sage2);border-radius:16px;padding:12px 14px;margin-top:12px}
+.reply .feel{display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:14px}.reply .feel .sw{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+#aiUrl{width:100%;box-sizing:border-box}
+.moodmap{position:relative;aspect-ratio:1.6;border-radius:16px;background:linear-gradient(90deg,#9fbad633,#f5d98a33),var(--chip);border:1px solid var(--line);margin:8px 0}
+.moodmap span{position:absolute;font-size:12px;color:var(--soft)}
+.moodmap .dot{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 6px #ef9fb355;transition:left .8s,top .8s}
+.list{list-style:none;padding:0;margin:0}
+.list li{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.list .sw{flex:none;width:14px;height:14px;border-radius:50%;margin-top:5px;background:var(--c)}
+.list .txt{flex:1}.list time{font-size:12px;color:var(--soft);white-space:nowrap}
+.list button{min-height:36px;padding:0 12px;font-size:13px}
+.ms{font-size:14px}.ms b{color:var(--sage)}
+.overlay{position:fixed;inset:0;background:rgba(20,30,25,.45);display:grid;place-items:center;padding:16px;z-index:10}
+.overlay[hidden]{display:none}
+.modal{background:var(--bg);border-radius:24px;max-width:560px;width:100%;max-height:92vh;overflow-y:auto;padding:24px}
+.modal h2{font-size:clamp(26px,4vw,34px);line-height:1.05}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:44px;padding:0;background:var(--c);box-shadow:0 0 0 1px var(--line) inset}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink) inset}
+input[type=range]{width:100%;accent-color:var(--sage);min-height:32px}
+.err{color:#c8553d;font-size:13px}
+@media(max-width:860px){.app{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto}.panel{border-left:0;border-top:1px solid var(--line)}.view{overflow:visible}.climate{display:none}}
+@media(max-width:600px){.hint{display:none}}
+@media(max-width:420px){.emos{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.emo{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.stage,.bar i,.moodmap .dot{transition:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+ <section class="stage" id="stage" aria-label="Cây 3D">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+   <div class="card"><h1 id="pName">Hạt giống</h1><div class="meta"><b id="pSp"></b></div><div class="meta" id="pMeta">Ngày 1 · Thức giấc</div><div class="bar"><i id="pBar" style="width:2%"></i></div></div>
+   <div class="card climate"><span class="small">Khí hậu cảm xúc</span><b id="cName">Chưa có</b><span id="cDesc" class="small"></span></div>
+  </div>
+  <div class="card toast" id="toast"></div>
+  <div class="hint">Kéo để xoay · cuộn hoặc chụm để phóng to · chạm hoa ký ức để đọc</div>
+ </section>
+ <aside class="panel">
+  <div class="tabs" role="tablist">
+   <button role="tab" aria-selected="true" data-v="today">Hôm nay</button>
+   <button role="tab" aria-selected="false" data-v="state">Trạng thái</button>
+   <button role="tab" aria-selected="false" data-v="mem">Ký ức</button>
+   <button role="tab" aria-selected="false" data-v="journal">Nhật ký</button>
+   <button role="tab" aria-selected="false" data-v="settings">Cài đặt</button>
+  </div>
+  <div class="view" id="v-today">
+   <h2>Hôm nay bạn thế nào?</h2>
+   <p class="small">Cứ kể hoặc nói với cây, bạn không cần chọn gì cả. Cây sẽ tự lắng nghe và cảm nhận tâm trạng của bạn. Mọi cảm xúc đều nuôi cây như nhau, chỉ khác cách cây lớn lên.</p>
+   <textarea id="note" placeholder="Kể cho cây nghe một điều hôm nay..."></textarea>
+   <div class="row" style="margin-top:8px"><button type="button" id="dictate" hidden>Nói thành chữ</button></div>
+   <label class="check"><input type="checkbox" id="keep"> Lưu thành hoa ký ức trên cây</label>
+   <div class="voice">
+    <b>Hát hoặc nói với cây</b>
+    <p class="small">Giọng nói được đo ngay trên máy (năng lượng, cao độ, nhịp) để cây cảm nhận bạn rõ hơn. Không lưu bản ghi âm.</p>
+    <div class="row"><button id="micBtn">Bật micro</button><label class="small"><input type="file" id="audioFile" accept="audio/*" style="max-width:220px"></label></div>
+    <div id="vMeters"></div><div id="vErr" class="err"></div>
+   </div>
+   <div class="row" style="margin-top:14px"><button class="primary" id="saveBtn" disabled>Gửi cho cây</button><span class="small" id="capInfo"></span></div>
+   <div class="reply" id="aiAsk" hidden>
+    <b>Cho cây lắng nghe bằng AI nhé?</b>
+    <p class="small">Để hiểu bạn sâu hơn, cây gửi lời kể và số đo giọng của mỗi lần tâm sự qua máy chủ trung gian đến DeepSeek. Máy chủ trung gian không lưu lại. Bạn đổi ý được trong Cài đặt.</p>
+    <div class="row"><button class="primary" data-ai="on">Đồng ý</button><button data-ai="off">Chỉ cảm nhận trên máy</button></div>
+   </div>
+   <div class="reply" id="reply" hidden></div>
+  </div>
+  <div class="view" id="v-state" hidden>
+   <h2>Cây đang lớn thế nào</h2>
+   <div id="stats"></div>
+   <h3>Bản đồ cảm xúc 5 ngày gần đây</h3>
+   <div class="moodmap" id="mmap"><span style="left:8px;top:50%">Trầm</span><span style="right:8px;top:50%">Tươi</span><span style="left:50%;top:6px;transform:translateX(-50%)">Sôi nổi</span><span style="left:50%;bottom:6px;transform:translateX(-50%)">Lắng</span><i class="dot" id="mdot" style="left:50%;top:50%"></i></div>
+   <div id="dist"></div>
+   <h3>Cảm xúc thay đổi cây ra sao</h3>
+   <ul class="small" style="padding-left:18px">
+    <li>Sôi nổi làm tán mở rộng, lá rung nhanh hơn; lắng làm tán gọn và mềm.</li>
+    <li>Tươi làm cành vươn lên, lá ấm màu nắng; trầm làm cành rủ mềm như liễu, lá ánh bạc trăng. Cây không bao giờ héo vì buồn.</li>
+    <li>Mỗi lần ghi cảm xúc để lại một giọt màu, từ ngày 14 nở thành hoa cảm xúc. Mỗi ngày ghé thăm mọc một bông hoa nhỏ trên cỏ quanh gốc.</li><li>Càng tâm sự nhiều, tán lá càng dày. Nhiều câu hỏi trong lời kể làm cành uốn lượn hơn.</li>
+    <li>Bộ gen nền không đổi, nên cây luôn là cây của bạn.</li>
+   </ul>
+   <h3>Vì sao cây của bạn là loài này</h3><div id="genome"></div>
+  </div>
+  <div class="view" id="v-mem" hidden>
+   <h2>Hoa ký ức</h2><p class="small">Chỉ những gì bạn chọn lưu. Chạm hoa trên cây hoặc chọn ở đây để đọc lại. Xóa là xóa hẳn khỏi máy.</p>
+   <ul class="list" id="memList"></ul>
+  </div>
+  <div class="view" id="v-journal" hidden>
+   <h2>Nhật ký lớn lên</h2>
+   <div class="row" style="margin:10px 0"><button class="primary" id="lapseBtn">Tua nhanh hành trình</button></div>
+   <h3>Cột mốc</h3><ul class="list" id="msList"></ul>
+   <h3>Các lần ghé thăm</h3><ul class="list" id="logList"></ul>
+  </div>
+  <div class="view" id="v-settings" hidden>
+   <h2>Cài đặt và dữ liệu</h2>
+   <h3>Tua thời gian (thử nghiệm)</h3>
+   <p class="small">Xem trước cây ở các ngày sau. Chỉ để thử, cây thật vẫn lớn theo ngày thực.</p>
+   <input type="range" id="dayOff" min="0" max="120" value="0"><div class="small" id="dayOffL"></div>
+   <h3>Nét vẽ</h3>
+   <p class="small">Màu nước: cây, cỏ và hoa vẽ bằng chất liệu cọ của thư viện 00GameDevs. Tả thực: bộ dựng ánh sáng vật lý trước đây. Dáng cây vẫn do lời kể quyết định.</p>
+   <div class="row seg" id="styleSeg"><button data-s="paint" aria-pressed="true">Màu nước</button><button data-s="real" aria-pressed="false">Tả thực</button></div>
+   <h3>Cây lắng nghe (AI)</h3>
+   <p class="small">Cây tự cảm nhận tâm trạng từ lời kể và giọng nói. Khi có máy chủ DeepSeek, cây hiểu cả ý ngầm và đáp lại bằng lời riêng; khi không có, cây cảm nhận bằng bộ đọc trên máy.</p>
+   <input type="text" id="aiUrl" inputmode="url" autocomplete="off" placeholder="https://ten-may-chu.workers.dev">
+   <div class="row" style="margin-top:8px"><button id="aiSave">Lưu địa chỉ</button><button id="aiTest">Thử</button></div>
+   <div class="row seg" id="aiSeg" style="margin-top:8px"><button data-ai="on" aria-pressed="false">Bật</button><button data-ai="off" aria-pressed="true">Tắt</button></div>
+   <div class="small" id="aiState"></div><div class="small" id="aiMsg"></div>
+   <h3>Xem thử 13 loài</h3>
+   <p class="small">Chỉ để xem, cây của bạn vẫn là loài được suy ra từ lời kể.</p>
+   <div class="row" id="spList"></div><div class="row" style="margin-top:8px"><button id="spBack" class="primary" hidden>Quay lại cây của tôi</button></div>
+   <h3>Sao lưu</h3>
+   <div class="row"><button id="expBtn">Xuất dữ liệu</button><button id="copyBtn">Sao chép</button><button id="impBtn">Nhập từ ô dưới</button></div>
+   <textarea id="io" placeholder="Dữ liệu JSON" style="margin-top:8px"></textarea><div class="small" id="ioMsg"></div>
+   <h3>Bắt đầu lại</h3>
+   <div class="row"><button id="demoBtn">Nạp cây mẫu 45 ngày</button><button id="wipeBtn">Xóa toàn bộ dữ liệu</button></div>
+   <p class="small" id="privNote">Mọi dữ liệu nằm trong trình duyệt này, không gửi lên máy chủ.</p>
+   <p class="small">Cây, cỏ, hoa màu nước: <a href="https://00gamedevs.com/en/" target="_blank" rel="noopener">00GameDevs</a> (giấy phép MIT). Đồ họa 3D: Three.js (MIT).</p>
+  </div>
+ </aside>
+</div>
+
+<div class="overlay" id="onb" hidden>
+ <form class="modal" id="onbForm">
+  <h2>Gieo một hạt giống</h2>
+  <p class="small">Hạt chưa có hình dạng. Bạn không chọn loài cây: lời tâm sự và giọng nói của bạn sẽ quyết định.</p>
+  <h3>Kể cho hạt giống nghe về bạn</h3>
+  <p class="small">Điều bạn yêu, điều bạn nhớ, một ngày gần đây của bạn. Hạt giống sẽ tự suy ra mình là loài cây nào và mọc ra sao.</p>
+  <textarea id="oStory" style="min-height:120px" placeholder="Ví dụ: Mình nhớ những mùa hè ở quê, mẹ hay nấu chè đậu đỏ..."></textarea>
+  <div class="row" style="margin-top:8px"><button type="button" id="oDictate" hidden>Nói thành chữ</button></div>
+  <label class="check"><input type="checkbox" id="oKeep" checked> Giữ lời kể này làm hoa ký ức đầu tiên</label>
+  <h3>Giọng nói (nên có)</h3>
+  <p class="small">Nói hoặc ngân nga vài giây. Năng lượng làm cây vươn cao, biến thiên cao độ làm cành uốn, độ mềm làm lá to và mềm. Chỉ phân tích trên máy, không lưu bản ghi.</p>
+  <div class="row"><button type="button" id="oMic">Bật micro</button><input type="file" id="oFile" accept="audio/*" style="max-width:220px"></div>
+  <div id="oMeters"></div><div class="err" id="oErr"></div>
+  <div id="oLean" class="reply"></div>
+  <label class="check" id="oAiRow" hidden><input type="checkbox" id="oAi" checked> Cho cây lắng nghe bằng AI: lời kể và số đo giọng được gửi qua máy chủ trung gian đến DeepSeek để hạt giống hiểu bạn sâu hơn (không lưu lại ở máy chủ trung gian)</label>
+  <h3>Đặt tên cho cây</h3><input type="text" id="oName" maxlength="30" value="Mầm Nhỏ">
+  <div class="row" style="margin-top:18px"><button class="primary" type="submit" id="oGo" disabled>Gieo hạt</button><button type="button" id="oDemo">Xem cây mẫu 45 ngày</button></div>
+ </form>
+</div>
+<div class="overlay" id="memModal" hidden><div class="modal"><div id="memBody"></div><div class="row" style="margin-top:16px"><button class="primary" id="memClose">Đóng</button></div></div></div>
+
+<script>window.LG_AI_URL = ''; // địa chỉ Cloudflare Worker của Cây lắng nghe; để trống thì người chơi dán trong Cài đặt</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module">
+// Three.js 0.187 (ES module) — cùng bản với thư viện 00GameDevs, dùng chung một bản Three duy nhất
+import * as THREE from 'three';
+window.THREE = THREE;
+// Thư viện vẽ cây 00GameDevs (MIT): chất liệu cọ vẽ, cỏ, hoa, cây nền và cây cổ thụ màu nước
+try {
+  const lib = n => import('./vendor/00gamedevs/' + n + '.js');
+  const [rt, pt, gc, fc, wt] = await Promise.all(['round-tree', 'pine-tree', 'grass-clump', 'flower-clump', 'watercolor-tree-v4'].map(lib));
+  window.GD = {veg: rt.createVegetationMaterial, roundTree: rt.default, pineTree: pt.default, grass: gc.default, flower: fc.default, watercolor: wt.default};
+} catch (e) { console.warn('Không tải được thư viện 00GameDevs, dùng nét tả thực.', e); }
+const s = document.createElement('script'); s.src = 'garden.js'; document.body.appendChild(s);
+</script>
+</body>
+</html>

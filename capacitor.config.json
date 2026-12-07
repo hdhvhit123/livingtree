@@ -1,0 +1,6 @@
+{
+  "appId": "app.livinggarden.tree",
+  "appName": "Living Garden",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
