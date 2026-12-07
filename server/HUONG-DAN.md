@@ -24,16 +24,19 @@ Khóa DeepSeek **không bao giờ** nằm trong APK hay trang web. Khóa chỉ n
    Bấm **Deploy**.
 5. Sao chép địa chỉ Worker, dạng `https://cay-lang-nghe.<ten-ban>.workers.dev`.
 
-## 3. Gắn vào app
-- **Cách nhanh:** mở app, vào **Cài đặt**, tìm mục **Cây lắng nghe (AI)**, dán địa chỉ, bấm **Lưu địa chỉ** rồi bấm **Thử**.
-- **Gắn sẵn cho mọi người chơi:** trong `index.html`, sửa dòng `window.LG_AI_URL = ''` thành địa chỉ Worker, rồi build lại web hoặc APK. Lần đầu tâm sự, app hỏi người chơi có đồng ý gửi lời kể đến AI không. Nếu họ không đồng ý, cây cảm nhận trên máy.
+## 3. Gắn vào app (người chơi không thấy gì)
+1. Vào kho GitHub, chọn **Settings**, rồi **Secrets and variables**, rồi **Actions**, rồi tab **Variables**, rồi **New repository variable**.
+2. Name: `LG_AI_URL`, Value: địa chỉ Worker ở bước 2. Bấm **Add variable**.
+3. Vào tab **Actions**, chọn **Build APK và bản web**, rồi **Run workflow**. Cũng có thể đợi lần đẩy code tiếp theo.
+
+Khi build, địa chỉ được gắn thẳng vào app. Giao diện không có ô cài đặt nào về AI: cây cứ thế lắng nghe. Nếu máy chủ lỗi hoặc mất mạng, cây lặng lẽ dùng bộ đọc trên máy. Mục Cài đặt chỉ có một dòng nhỏ báo rằng lời tâm sự được gửi đến máy chủ để cây cảm nhận.
 
 ## Tùy chọn của Worker (Variables)
 | Tên | Ý nghĩa |
 |---|---|
 | `DEEPSEEK_MODEL` | Mặc định `deepseek-flash` (nhanh, rẻ). Đặt `deepseek-v4-pro` nếu muốn hiểu sâu hơn, giá cao hơn khoảng 4 lần. |
 | `DEEPSEEK_THINKING` | `enabled` để mô hình suy nghĩ trước khi đáp: tinh tế hơn nhưng chậm hơn vài giây. Mặc định là tắt. |
-| `ALLOW_ORIGINS` | Chỉ cho phép trang của bạn gọi, ví dụ `https://ten.github.io,https://localhost` (`https://localhost` là app Android). Để trống thì cho phép mọi nguồn. |
+| `ALLOW_ORIGINS` | Chỉ cho phép trang của bạn gọi: `https://hdhvhit123.github.io,https://localhost` (`https://localhost` là app Android). Để trống thì cho phép mọi nguồn. |
 
 ## Chi phí
 Với `deepseek-flash`, mỗi lần tâm sự tốn khoảng 1.500 token gửi vào và 250 token trả về. Như vậy là chưa tới 0,001 USD (khoảng 20 đồng) ở giờ cao điểm, và rẻ bằng nửa ngoài giờ cao điểm. Một người chơi tâm sự 3 lần mỗi ngày trong 30 ngày tốn khoảng 2.000 đồng.

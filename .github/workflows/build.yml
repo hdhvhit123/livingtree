@@ -27,6 +27,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Gắn địa chỉ máy chủ Cây lắng nghe (biến LG_AI_URL của kho)
+        env:
+          LG_AI_URL: ${{ vars.LG_AI_URL }}
+        run: |
+          if [ -n "$LG_AI_URL" ]; then
+            python3 -c "import os,json;p='www/index.html';s=open(p).read();s=s.replace(\"window.LG_AI_URL = ''\",'window.LG_AI_URL = '+json.dumps(os.environ['LG_AI_URL'].strip()),1);open(p,'w').write(s)"
+            grep -c "window.LG_AI_URL = \"" www/index.html
+          else
+            echo "Chưa có biến LG_AI_URL: cây cảm nhận bằng bộ đọc trên máy"
+          fi
       - run: npm ci
       - run: npx cap sync android
       - name: Build APK (debug, cài trực tiếp được)
@@ -54,6 +64,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Gắn địa chỉ máy chủ Cây lắng nghe (biến LG_AI_URL của kho)
+        env:
+          LG_AI_URL: ${{ vars.LG_AI_URL }}
+        run: |
+          if [ -n "$LG_AI_URL" ]; then
+            python3 -c "import os,json;p='www/index.html';s=open(p).read();s=s.replace(\"window.LG_AI_URL = ''\",'window.LG_AI_URL = '+json.dumps(os.environ['LG_AI_URL'].strip()),1);open(p,'w').write(s)"
+            grep -c "window.LG_AI_URL = \"" www/index.html
+          else
+            echo "Chưa có biến LG_AI_URL: cây cảm nhận bằng bộ đọc trên máy"
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: www

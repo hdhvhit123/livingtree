@@ -63,7 +63,6 @@ label.check input{width:20px;height:20px;accent-color:var(--sage)}
 .mbar{height:8px;border-radius:9px;background:var(--sage2);overflow:hidden}.mbar i{display:block;height:100%;background:var(--c,var(--sage))}
 .reply{background:var(--sage2);border-radius:16px;padding:12px 14px;margin-top:12px}
 .reply .feel{display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:14px}.reply .feel .sw{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
-#aiUrl{width:100%;box-sizing:border-box}
 .moodmap{position:relative;aspect-ratio:1.6;border-radius:16px;background:linear-gradient(90deg,#9fbad633,#f5d98a33),var(--chip);border:1px solid var(--line);margin:8px 0}
 .moodmap span{position:absolute;font-size:12px;color:var(--soft)}
 .moodmap .dot{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 6px #ef9fb355;transition:left .8s,top .8s}
@@ -121,11 +120,6 @@ input[type=range]{width:100%;accent-color:var(--sage);min-height:32px}
     <div id="vMeters"></div><div id="vErr" class="err"></div>
    </div>
    <div class="row" style="margin-top:14px"><button class="primary" id="saveBtn" disabled>Gửi cho cây</button><span class="small" id="capInfo"></span></div>
-   <div class="reply" id="aiAsk" hidden>
-    <b>Cho cây lắng nghe bằng AI nhé?</b>
-    <p class="small">Để hiểu bạn sâu hơn, cây gửi lời kể và số đo giọng của mỗi lần tâm sự qua máy chủ trung gian đến DeepSeek. Máy chủ trung gian không lưu lại. Bạn đổi ý được trong Cài đặt.</p>
-    <div class="row"><button class="primary" data-ai="on">Đồng ý</button><button data-ai="off">Chỉ cảm nhận trên máy</button></div>
-   </div>
    <div class="reply" id="reply" hidden></div>
   </div>
   <div class="view" id="v-state" hidden>
@@ -161,12 +155,6 @@ input[type=range]{width:100%;accent-color:var(--sage);min-height:32px}
    <h3>Nét vẽ</h3>
    <p class="small">Màu nước: cây, cỏ và hoa vẽ bằng chất liệu cọ của thư viện 00GameDevs. Tả thực: bộ dựng ánh sáng vật lý trước đây. Dáng cây vẫn do lời kể quyết định.</p>
    <div class="row seg" id="styleSeg"><button data-s="paint" aria-pressed="true">Màu nước</button><button data-s="real" aria-pressed="false">Tả thực</button></div>
-   <h3>Cây lắng nghe (AI)</h3>
-   <p class="small">Cây tự cảm nhận tâm trạng từ lời kể và giọng nói. Khi có máy chủ DeepSeek, cây hiểu cả ý ngầm và đáp lại bằng lời riêng; khi không có, cây cảm nhận bằng bộ đọc trên máy.</p>
-   <input type="text" id="aiUrl" inputmode="url" autocomplete="off" placeholder="https://ten-may-chu.workers.dev">
-   <div class="row" style="margin-top:8px"><button id="aiSave">Lưu địa chỉ</button><button id="aiTest">Thử</button></div>
-   <div class="row seg" id="aiSeg" style="margin-top:8px"><button data-ai="on" aria-pressed="false">Bật</button><button data-ai="off" aria-pressed="true">Tắt</button></div>
-   <div class="small" id="aiState"></div><div class="small" id="aiMsg"></div>
    <h3>Xem thử 13 loài</h3>
    <p class="small">Chỉ để xem, cây của bạn vẫn là loài được suy ra từ lời kể.</p>
    <div class="row" id="spList"></div><div class="row" style="margin-top:8px"><button id="spBack" class="primary" hidden>Quay lại cây của tôi</button></div>
@@ -175,7 +163,7 @@ input[type=range]{width:100%;accent-color:var(--sage);min-height:32px}
    <textarea id="io" placeholder="Dữ liệu JSON" style="margin-top:8px"></textarea><div class="small" id="ioMsg"></div>
    <h3>Bắt đầu lại</h3>
    <div class="row"><button id="demoBtn">Nạp cây mẫu 45 ngày</button><button id="wipeBtn">Xóa toàn bộ dữ liệu</button></div>
-   <p class="small" id="privNote">Mọi dữ liệu nằm trong trình duyệt này, không gửi lên máy chủ.</p>
+   <p class="small" id="privNote">Mọi dữ liệu nằm trong máy này, không gửi lên máy chủ.</p>
    <p class="small">Cây, cỏ, hoa màu nước: <a href="https://00gamedevs.com/en/" target="_blank" rel="noopener">00GameDevs</a> (giấy phép MIT). Đồ họa 3D: Three.js (MIT).</p>
   </div>
  </aside>
@@ -195,14 +183,13 @@ input[type=range]{width:100%;accent-color:var(--sage);min-height:32px}
   <div class="row"><button type="button" id="oMic">Bật micro</button><input type="file" id="oFile" accept="audio/*" style="max-width:220px"></div>
   <div id="oMeters"></div><div class="err" id="oErr"></div>
   <div id="oLean" class="reply"></div>
-  <label class="check" id="oAiRow" hidden><input type="checkbox" id="oAi" checked> Cho cây lắng nghe bằng AI: lời kể và số đo giọng được gửi qua máy chủ trung gian đến DeepSeek để hạt giống hiểu bạn sâu hơn (không lưu lại ở máy chủ trung gian)</label>
   <h3>Đặt tên cho cây</h3><input type="text" id="oName" maxlength="30" value="Mầm Nhỏ">
   <div class="row" style="margin-top:18px"><button class="primary" type="submit" id="oGo" disabled>Gieo hạt</button><button type="button" id="oDemo">Xem cây mẫu 45 ngày</button></div>
  </form>
 </div>
 <div class="overlay" id="memModal" hidden><div class="modal"><div id="memBody"></div><div class="row" style="margin-top:16px"><button class="primary" id="memClose">Đóng</button></div></div></div>
 
-<script>window.LG_AI_URL = ''; // địa chỉ Cloudflare Worker của Cây lắng nghe; để trống thì người chơi dán trong Cài đặt</script>
+<script>window.LG_AI_URL = ''; // địa chỉ máy chủ Cây lắng nghe, được điền tự động lúc build từ biến LG_AI_URL của kho GitHub</script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 <script type="module">
 // Three.js 0.187 (ES module) — cùng bản với thư viện 00GameDevs, dùng chung một bản Three duy nhất

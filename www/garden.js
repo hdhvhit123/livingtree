@@ -171,10 +171,10 @@ function feelLocal(text, voice) {
   const e = EMO[emotion];
   return {emotion, intensity: crisis || lvl > 2.5 ? 3 : lvl > 1.1 ? 2 : 1, valence: e.v, arousal: ar ?? e.a, crisis, reply: '', by: 'local'};
 }
-// Cây lắng nghe (AI): gọi qua máy chủ trung gian của bạn, máy chủ đó giữ khóa DeepSeek
-const AI_KEY = 'livingGarden.aiUrl';
-const aiUrl = () => { try { return localStorage.getItem(AI_KEY) || window.LG_AI_URL || ''; } catch (e) { return window.LG_AI_URL || ''; } };
-const aiOn = () => !!aiUrl() && !!S && S.settings.ai === 'on';
+// Cây lắng nghe (AI): gọi qua máy chủ trung gian (server/worker.js), máy chủ đó giữ khóa DeepSeek
+// Địa chỉ máy chủ gắn sẵn lúc build (biến LG_AI_URL của kho GitHub), người chơi không thấy và không phải cài gì
+const aiUrl = () => window.LG_AI_URL || '';
+const aiOn = () => !!aiUrl();
 async function aiAsk(mode, text, voice, day) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), mode === 'seed' ? 25000 : 18000);
   try {
@@ -184,9 +184,10 @@ async function aiAsk(mode, text, voice, day) {
     return {emotion: d.emotion, intensity: [1, 2, 3].includes(d.intensity) ? d.intensity : 2, valence: +d.valence || 0, arousal: +d.arousal || 0, crisis: !!d.crisis, reply: String(d.reply || '').slice(0, 400), species: d.species, by: 'ai'};
   } finally { clearTimeout(to); }
 }
+if (aiOn()) $('#privNote').textContent = 'Cây và ký ức nằm trong máy này. Để cảm nhận bạn, lời tâm sự được gửi đến máy chủ của Living Garden và không được lưu lại ở đó.';
 async function feel(text, voice, day) {
   let f = feelLocal(text, voice);
-  if (aiOn()) { try { const a = await aiAsk('checkin', text, voice, day); f = {...a, crisis: a.crisis || f.crisis}; } catch (e) { f.aiErr = e.code || 'offline'; } }
+  if (aiOn()) { try { const a = await aiAsk('checkin', text, voice, day); f = {...a, crisis: a.crisis || f.crisis}; } catch (e) { /* lặng lẽ dùng bộ đọc trên máy */ } }
   return f;
 }
 
@@ -1333,17 +1334,11 @@ micButton($('#micBtn'), $('#vMeters'), $('#vErr'), r => { pendingVoice = r; canS
 fileInput($('#audioFile'), $('#vMeters'), $('#vErr'), r => { pendingVoice = r; canSend(); });
 
 $('#saveBtn').addEventListener('click', () => send());
-$('#aiAsk').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  S.settings.ai = b.dataset.ai; store.save(S); $('#aiAsk').hidden = true; syncAi(); send();
-});
 async function send() {
   if (sending) return;
   if (live) { const r = stopMic(); $('#micBtn').textContent = 'Bật micro'; liveMeterEl = null; meters($('#vMeters'), r); pendingVoice = r || pendingVoice; }
   const note = $('#note').value.trim(), voice = pendingVoice;
   if (!note && !voice) return;
-  // Lần đầu có máy chủ AI: hỏi người chơi có cho gửi lời kể đi không (chỉ hỏi một lần)
-  if (aiUrl() && S.settings.ai == null) { $('#aiAsk').hidden = false; $('#aiAsk').scrollIntoView({block: 'nearest'}); return; }
   sending = true; canSend(); const btn = $('#saveBtn'); btn.textContent = 'Cây đang lắng nghe…';
   $('#reply').hidden = false; $('#reply').innerHTML = '<span class="small">Cây đang lắng nghe…</span>';
   const before = stats(nowT()), keep = $('#keep').checked && !!note;
@@ -1355,7 +1350,6 @@ async function send() {
   const e = EMO[f.emotion], msg = f.crisis ? CRISIS_MSG : (f.reply || e.r[hashStr(c.id) % e.r.length]);
   $('#reply').innerHTML = `<b>${esc(S.plant.name)}:</b> ${esc(msg)}
     <div class="feel"><i class="sw" style="--c:${e.c}"></i>Cây cảm nhận bạn đang <b style="color:${e.c}">${e.n.toLowerCase()}</b> · ${['', 'nhẹ', 'vừa', 'rõ'][f.intensity]}</div>
-    ${f.aiErr ? `<span class="small">${f.aiErr === 'no_balance' ? 'Tài khoản DeepSeek đã hết tiền, cây tạm lắng nghe trên máy.' : 'Không gọi được Cây lắng nghe AI, cây tạm cảm nhận trên máy.'}</span><br>` : ''}
     ${keep ? '<span class="small">Một hoa ký ức vừa được gắn lên cây.</span><br>' : ''}${before.todayCount >= 3 ? '<span class="small">Hôm nay cây đã nhận đủ điểm chăm sóc, nhưng bạn cứ kể tiếp, cây vẫn lắng nghe.</span>' : ''}`;
   $('#note').value = ''; $('#keep').checked = false; pendingVoice = null; $('#vMeters').innerHTML = ''; $('#audioFile').value = '';
   sending = false; btn.textContent = 'Gửi cho cây'; canSend();
@@ -1386,7 +1380,7 @@ function syncStyle() {
 }
 $('#styleSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S) return; S.settings.style = b.dataset.s; store.save(S); refresh(); });
 function refresh(at = nowT(), quiet) {
-  const {st, cl} = buildTree(at), d = st.day; syncStyle(); syncAi();
+  const {st, cl} = buildTree(at), d = st.day; syncStyle();
   $('#pName').textContent = S.plant.name;
   $('#pMeta').textContent = `Ngày ${d} · ${stageOf(d)}${S.settings.dayOff ? ' · đang tua thời gian' : ''}`;
   $('#pBar').style.width = Math.max(2, st.growth) + '%';
@@ -1459,30 +1453,6 @@ function dictation(btn, ta, errEl, after) {
 dictation($('#oDictate'), $('#oStory'), $('#oErr'), () => onbPreview());
 dictation($('#dictate'), $('#note'), $('#vErr'), () => canSend());
 
-/* ---------- Cây lắng nghe (AI) trong Cài đặt ---------- */
-function syncAi() {
-  const u = aiUrl(); $('#aiUrl').value = u;
-  const st = !u ? 'none' : S && S.settings.ai === 'on' ? 'on' : 'off';
-  document.querySelectorAll('#aiSeg button').forEach(x => { x.setAttribute('aria-pressed', String(x.dataset.ai === (st === 'on' ? 'on' : 'off'))); x.disabled = !u; });
-  $('#aiState').textContent = st === 'none' ? 'Chưa có máy chủ: cây đang cảm nhận trên máy.' : st === 'on' ? 'Đang bật: cây hiểu lời kể bằng DeepSeek.' : 'Đang tắt: cây cảm nhận trên máy, không gửi gì đi.';
-  $('#privNote').textContent = st === 'on' ? 'Dữ liệu cây nằm trong trình duyệt này. Riêng lời kể và số đo giọng của mỗi lần tâm sự được gửi qua máy chủ trung gian đến DeepSeek để cây cảm nhận; máy chủ trung gian không lưu lại.' : 'Mọi dữ liệu nằm trong trình duyệt này, không gửi lên máy chủ.';
-  $('#oAiRow').hidden = !u;
-}
-$('#aiSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S) return; S.settings.ai = b.dataset.ai; store.save(S); syncAi(); });
-$('#aiSave').addEventListener('click', () => {
-  const u = $('#aiUrl').value.trim();
-  if (u && !/^https:\/\/[^\s]+$/.test(u)) { $('#aiMsg').textContent = 'Địa chỉ phải bắt đầu bằng https://'; return; }
-  try { u ? localStorage.setItem(AI_KEY, u) : localStorage.removeItem(AI_KEY); } catch (e) {}
-  if (S && u && S.settings.ai == null) S.settings.ai = 'on'; // người tự dán địa chỉ máy chủ là đã đồng ý dùng
-  if (S) store.save(S); syncAi(); $('#aiMsg').textContent = u ? 'Đã lưu. Bấm “Thử” để kiểm tra.' : 'Đã gỡ máy chủ.';
-});
-$('#aiTest').addEventListener('click', async () => {
-  if (!aiUrl()) { $('#aiMsg').textContent = 'Chưa có địa chỉ máy chủ.'; return; }
-  $('#aiMsg').textContent = 'Đang hỏi thử cây…';
-  try { const a = await aiAsk('checkin', 'Hôm nay mình được nghỉ, ngồi uống trà ngoài ban công nghe mưa.', null, 1); $('#aiMsg').textContent = `Kết nối tốt. Cây cảm nhận “${EMO[a.emotion].n}” và nói: ${a.reply}`; }
-  catch (e) { $('#aiMsg').textContent = {no_balance: 'Máy chủ chạy, nhưng tài khoản DeepSeek hết tiền.', bad_key: 'Máy chủ chạy, nhưng khóa DeepSeek sai.', missing_key: 'Máy chủ chưa có biến DEEPSEEK_API_KEY.', origin: 'Máy chủ chặn nguồn gọi này (xem ALLOW_ORIGINS).'}[e.code] || 'Không kết nối được máy chủ. Kiểm tra lại địa chỉ.'; }
-});
-
 function rankHtml(inf, n = 3) {
   return inf.rank.slice(0, n).map(r => `<div class="meter"><span>${SPECIES[r.i].n}</span><div class="mbar"><i style="width:${Math.round(r.p * 100)}%"></i></div><span>${Math.round(r.p * 100)}%</span></div>`).join('');
 }
@@ -1505,15 +1475,14 @@ function plant(p, createdAt) {
 $('#onbForm').addEventListener('submit', async e => {
   e.preventDefault(); if (live) { oVoice = stopMic() || oVoice; } if (rec) rec.stop();
   const story = $('#oStory').value.trim(); if (story.length < 15 && !oVoice) return;
-  const useAi = !!aiUrl() && $('#oAi').checked, go = $('#oGo');
+  const useAi = aiOn(), go = $('#oGo');
   let aiSp = null, f = feelLocal(story, oVoice);
   if (useAi) {
     go.disabled = true; go.textContent = 'Hạt giống đang lắng nghe…';
-    try { const a = await aiAsk('seed', story, oVoice, 0); aiSp = a.species; f = {...a, crisis: a.crisis || f.crisis}; } catch (err) { toast('Không gọi được Cây lắng nghe AI, hạt giống tự đọc lời kể trên máy.'); }
+    try { const a = await aiAsk('seed', story, oVoice, 0); aiSp = a.species; f = {...a, crisis: a.crisis || f.crisis}; } catch (err) { /* lặng lẽ dùng bộ đọc trên máy */ }
     go.textContent = 'Gieo hạt'; go.disabled = false;
   }
   plant({name: $('#oName').value.trim() || 'Mầm Nhỏ', story, voice: oVoice, ...(aiSp ? {aiSp} : {})}, Date.now());
-  S.settings.ai = aiUrl() ? (useAi ? 'on' : 'off') : undefined;
   // Lời kể đầu tiên là hoa ký ức đầu tiên (người dùng có thể xóa); cảm xúc do cây tự cảm nhận
   if (story && $('#oKeep').checked) S.checkins.push({id: 'first', ts: Date.now(), emotion: f.emotion, intensity: f.intensity, by: f.by, note: story, memory: true, tf: tfLite(story)});
   store.save(S); $('#onb').hidden = true; refresh();
@@ -1550,7 +1519,7 @@ $('#spBack').addEventListener('click', () => { previewSp = null; $('#spBack').hi
 /* ---------- Khởi động ---------- */
 S = store.load();
 if (S) { S.genome = makeGenome(S.plant); refresh(); }
-else { plant({name: 'Hạt giống của bạn', story: DEMO_STORY}, Date.now() - 34 * DAY); refresh(); S = null; syncAi(); $('#onb').hidden = false; onbPreview(); }
+else { plant({name: 'Hạt giống của bạn', story: DEMO_STORY}, Date.now() - 34 * DAY); refresh(); S = null; $('#onb').hidden = false; onbPreview(); }
 resize(); requestAnimationFrame(loop);
 window.__lg = {get S() { return S; }, get tg() { return treeGroup; }, mk: i => makeGenome(S.plant, i), sk: G => skeleton(G, {spread: 1, curl: 0, lift: 0, droop: 0, leaf: 1}, false), refresh, loadDemo, setSp: i => { previewSp = i; refresh(); }};
 }

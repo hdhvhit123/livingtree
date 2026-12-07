@@ -48,4 +48,4 @@ android/              dự án Android do Capacitor tạo (đã thêm quyền mi
 - Cài đặt → Nét vẽ: chuyển giữa "Màu nước" và "Tả thực".
 
 ## Cây lắng nghe (DeepSeek)
-Người chơi không chọn cảm xúc. Cây tự cảm nhận tâm trạng từ lời kể và giọng nói, bằng DeepSeek qua máy chủ trung gian `server/worker.js` (Cloudflare Worker). Khi không có máy chủ hoặc mất mạng, cây dùng bộ đọc trên máy. Cách bật: xem `server/HUONG-DAN.md`. Khóa DeepSeek chỉ nằm trong Worker, không nằm trong APK.
+Người chơi không chọn cảm xúc. Cây tự cảm nhận tâm trạng từ lời kể và giọng nói, bằng DeepSeek qua máy chủ trung gian `server/worker.js` (Cloudflare Worker). Khi không có máy chủ hoặc mất mạng, cây dùng bộ đọc trên máy. Địa chỉ Worker được gắn lúc build từ biến kho `LG_AI_URL`, giao diện không có cài đặt AI. Cách bật: xem `server/HUONG-DAN.md`. Khóa DeepSeek chỉ nằm trong Worker, không nằm trong APK.
