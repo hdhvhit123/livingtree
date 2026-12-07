@@ -7,7 +7,7 @@ Cây ảo 3D lớn lên từ **lời tâm sự**, **giọng nói** và **cảm x
 
 ## Cách cây được tạo
 
-Người dùng **không chọn dáng cây**. Lúc gieo hạt, ứng dụng đọc lời kể (từ khóa chủ đề, độ dài câu, dấu chấm than/hỏi) và giọng nói (năng lượng, cao độ, biến thiên, nhịp, độ mềm) để suy ra **1 trong 13 loài cây**: Sồi, Thông, Liễu rủ, Anh đào, Mai vàng, Phượng vĩ, Bạch dương, Phong, Bạch quả, Bằng lăng, Bàng, Cây si và Cổ thụ màu nước. Mỗi loài có kiến trúc cành riêng (thân xuyên ngọn, cành tầng, cành rủ, tán ô, rễ phụ...), lá vẽ thủ tục có gân/răng cưa/thùy, vỏ cây có vân.
+Người dùng **không chọn dáng cây**. Lúc gieo hạt, ứng dụng đọc lời kể (từ khóa chủ đề, độ dài câu, dấu chấm than/hỏi) và giọng nói (năng lượng, cao độ, biến thiên, nhịp, độ mềm) để suy ra **1 trong 50 loài cây**, mỗi loài tượng trưng một nét tính cách (Sồi: người che chở, Bách: người chính trực, Trầm hương: người mạnh lên sau tổn thương, Me: người hóm hỉnh...). Danh sách đầy đủ nằm trong `SPECIES` và `EXTRA_SPECIES` ở `www/garden.js`. Mỗi loài có kiến trúc cành riêng (thân xuyên ngọn, cành tầng, cành rủ, tán ô, rễ phụ...), lá vẽ thủ tục có gân/răng cưa/thùy, vỏ cây có vân.
 
 Trong cùng một loài, các tham số liên tục (chiều cao, góc cành, độ uốn, mật độ lá...) cũng đến từ lời kể và giọng nói, nên hai người kể khác nhau sẽ có hai cây khác nhau. Phân tích chạy trên máy; nếu bật Cây lắng nghe (AI), lời kể được gửi qua máy chủ trung gian để AI góp ý. Đây là ánh xạ sáng tạo, không phải đánh giá tâm lý.
 

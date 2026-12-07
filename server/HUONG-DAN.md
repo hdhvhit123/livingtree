@@ -2,7 +2,7 @@
 
 Người chơi không chọn cảm xúc. Cây tự cảm nhận tâm trạng từ lời kể và giọng nói:
 
-- **Có máy chủ AI:** cây hiểu cả ý ngầm, tự đoán cảm xúc và độ mạnh, rồi đáp lại bằng lời riêng. Lúc gieo hạt, AI còn góp ý chọn loài cây.
+- **Có máy chủ AI:** cây hiểu cả ý ngầm, tự đoán cảm xúc và độ mạnh, rồi đáp lại bằng lời riêng. Lúc gieo hạt, AI đọc tính cách của người chơi qua lời kể để chọn 1 trong 50 loài cây tính cách (app gửi kèm danh sách loài, nên thêm loài mới không cần sửa Worker).
 - **Không có máy chủ, mất mạng hoặc lỗi:** cây lặng lẽ cảm nhận bằng bộ đọc trên máy (từ khóa tiếng Việt và giọng nói).
 
 Máy chủ trung gian `worker.js` dùng được với **SubQ** (mặc định), **DeepSeek**, hoặc bất kỳ nền tảng nào theo chuẩn OpenAI. Khóa API **không bao giờ** nằm trong APK hay trang web, chỉ nằm trong Worker (Cloudflare, gói miễn phí). Mọi bước làm được trên điện thoại.
@@ -29,6 +29,9 @@ Máy chủ trung gian `worker.js` dùng được với **SubQ** (mặc định),
 3. Vào tab **Actions**, chọn **Build APK và bản web**, rồi **Run workflow**. Cũng có thể đợi lần đẩy code tiếp theo.
 
 Khi build, địa chỉ được gắn thẳng vào app. Giao diện không có ô cài đặt nào về AI. Mục Cài đặt chỉ có một dòng nhỏ báo rằng lời tâm sự được gửi đến máy chủ để cây cảm nhận.
+
+## Cập nhật Worker
+Khi `worker.js` có bản mới, vào Worker trên Cloudflare, bấm **Edit code**, dán đè toàn bộ nội dung mới rồi **Deploy**. Các biến và Secret giữ nguyên.
 
 ## Đổi nền tảng hoặc mô hình (biến của Worker)
 | Tên | Ý nghĩa |

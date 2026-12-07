@@ -19,64 +19,146 @@ function rng(seed) {
   return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
-/* ---------- 12 loài cây thật ----------
+/* ---------- 50 loài cây, mỗi loài tượng trưng một nét tính cách ----------
    arch: dec = thân chia nhiều cành lớn (tán tròn) · exc = thân chính xuyên ngọn, cành mọc vòng · tier = cành tầng nằm ngang
    trop[depth]: hướng cành (dương: vươn lên, âm: rủ xuống) · kw: từ khóa trong lời tâm sự · vp: đặc trưng giọng gợi ý */
 const SPECIES = [
-  {id:'oak', n:'Sồi', arch:'dec', h:[3.4,4.2], r:.17, tf:.36, lead:4, low:2, br:3, depth:5, ang:.8, ang2:.75, lr:.7, curl:.38, trop:[0,.05,0,-.05,-.08,-.1], horiz:.15,
+  {id:'oak', trait:'Người che chở', n:'Sồi', arch:'dec', h:[3.4,4.2], r:.17, tf:.36, lead:4, low:2, br:3, depth:5, ang:.8, ang2:.75, lr:.7, curl:.38, trop:[0,.05,0,-.05,-.08,-.1], horiz:.15,
    leaf:'oak', lw:.6, ls:.2, ld:7, lcol:['#4b6a2c','#58792f','#6a8a3a'], bark:'furrow', bcol:'#6a5a4c', fl:null, fruit:'acorn', fcol:'#8a6a35',
    kw:['bảo vệ','trách nhiệm','cha','bố','con cái','chăm lo','gánh vác','trụ cột','tin cậy','che chở','mạnh mẽ','vững vàng'], vp:{energy:.7, pitchHigh:.2, stability:.8},
    why:'tán tròn rộng, cành xương xẩu che chở'},
-  {id:'pine', n:'Thông', arch:'exc', h:[4.4,5.4], r:.13, whorls:10, perW:4, latLen:.3, br:2, depth:3, ang:1.35, ang2:.75, lr:.62, curl:.14, trop:[0,-.12,.12,.2], upturn:true,
+  {id:'pine', trait:'Người kiên định', n:'Thông', arch:'exc', h:[4.4,5.4], r:.13, whorls:10, perW:4, latLen:.3, br:2, depth:3, ang:1.35, ang2:.75, lr:.62, curl:.14, trop:[0,-.12,.12,.2], upturn:true,
    leaf:'needle', lw:1, ls:.24, ld:10, lcol:['#2f5a3a','#36663f','#2a4f35'], bark:'plate', bcol:'#8a5a3c', fl:null, fruit:'cone', fcol:'#7b5532',
    kw:['kiên trì','núi','mục tiêu','kỷ luật','cố gắng','công việc','thi cử','sự nghiệp','bền bỉ','vượt qua','nỗ lực','tập trung'], vp:{stability:.9, pitchVar:.2, energy:.5},
    why:'thân thẳng xuyên ngọn, tán hình tháp bền bỉ'},
-  {id:'willow', n:'Liễu rủ', arch:'dec', h:[3.4,4.2], r:.13, tf:.42, lead:4, low:2, br:3, depth:4, ang:.7, ang2:.45, lr:.78, curl:.2, trop:[0,.3,-1.2,-2.4,-2.6], tipLen:1.7,
+  {id:'willow', trait:'Người giàu cảm xúc', n:'Liễu rủ', arch:'dec', h:[3.4,4.2], r:.13, tf:.42, lead:4, low:2, br:3, depth:4, ang:.7, ang2:.45, lr:.78, curl:.2, trop:[0,.3,-1.2,-2.4,-2.6], tipLen:1.7,
    leaf:'lance', lw:.16, ls:.17, ld:14, lcol:['#8db05a','#9fbf63','#7ca04f'], bark:'furrow', bcol:'#6a5e4c', fl:null, fruit:null,
    kw:['nhớ','buồn','mưa','hồ','sông','lặng lẽ','cô đơn','khóc','một mình','chia tay','xa cách','nước mắt'], vp:{softness:.8, energy:.25, rhythm:.2},
    why:'cành rủ dài mềm mại như đang lắng nghe'},
-  {id:'cherry', n:'Anh đào', arch:'dec', h:[3,3.8], r:.12, tf:.33, lead:4, low:1, br:3, depth:4, ang:.65, ang2:.7, lr:.72, curl:.3, trop:[0,.15,.05,0,0],
+  {id:'cherry', trait:'Người lãng mạn', n:'Anh đào', arch:'dec', h:[3,3.8], r:.12, tf:.33, lead:4, low:1, br:3, depth:4, ang:.65, ang2:.7, lr:.72, curl:.3, trop:[0,.15,.05,0,0],
    leaf:'serrate', lw:.5, ls:.15, ld:5, lcol:['#6f9a45','#7fa851','#8bb35c'], bark:'banded', bcol:'#6b4038', fl:{c:['#ffc4d6','#fff1f5'], p:5, n:240, s:.1, k:2}, fruit:'berry', fcol:'#a8152c',
    kw:['yêu','thương','đẹp','mùa xuân','hẹn hò','lãng mạn','người ấy','hạnh phúc','ngọt ngào','dễ thương','nụ cười','rung động'], vp:{softness:.75, pitchHigh:.8, pitchVar:.5},
    why:'hoa hồng phấn phủ kín cành vào mùa nở'},
-  {id:'mai', n:'Mai vàng', arch:'dec', h:[2.6,3.3], r:.11, tf:.3, lead:3, low:2, br:3, depth:5, ang:.75, ang2:.85, lr:.68, curl:.55, trop:[0,.1,.05,0,-.05,-.05],
+  {id:'mai', trait:'Người ấm áp, lạc quan', n:'Mai vàng', arch:'dec', h:[2.6,3.3], r:.11, tf:.3, lead:3, low:2, br:3, depth:5, ang:.75, ang2:.85, lr:.68, curl:.55, trop:[0,.1,.05,0,-.05,-.05],
    leaf:'oval', lw:.45, ls:.13, ld:3, lcol:['#8cb85a','#a3c86a','#7aa64c'], bark:'smooth', bcol:'#6e5a48', fl:{c:['#ffcf1f','#ffe066'], p:5, n:240, s:.095, k:2}, fruit:'berry', fcol:'#2b2420',
    kw:['tết','gia đình','mẹ','quê','may mắn','hy vọng','năm mới','sum họp','đoàn viên','về nhà','ấm áp','bình an'], vp:{energy:.7, rhythm:.6, softness:.5},
    why:'cành khẳng khiu, nở vàng rực như ngày đoàn viên'},
-  {id:'flame', n:'Phượng vĩ', arch:'dec', h:[3.2,3.9], r:.15, tf:.32, lead:5, low:0, br:3, depth:4, ang:1.05, ang2:.6, lr:.7, curl:.25, trop:[0,.05,.35,.4,.4], horiz:.55,
+  {id:'flame', trait:'Người nhiệt huyết', n:'Phượng vĩ', arch:'dec', h:[3.2,3.9], r:.15, tf:.32, lead:5, low:0, br:3, depth:4, ang:1.05, ang2:.6, lr:.7, curl:.25, trop:[0,.05,.35,.4,.4], horiz:.55,
    leaf:'pinnate', lw:.38, ls:.36, ld:9, lcol:['#4f8a3a','#5d9842','#6aa64b'], bark:'smooth', bcol:'#7a7064', fl:{c:['#e8402a','#f36b2e'], p:5, n:260, s:.11, k:2}, fruit:'pod', fcol:'#4a3426',
    kw:['trường','học trò','tuổi trẻ','thanh xuân','mùa hè','bạn bè','kỷ niệm','tốt nghiệp','lớp học','nghỉ hè','sân trường','chia xa'], vp:{energy:.85, pitchVar:.7, rhythm:.7},
    why:'tán xòe như chiếc ô, hoa đỏ rực mùa hè'},
-  {id:'birch', n:'Bạch dương', arch:'exc', h:[4.2,5], r:.09, whorls:8, perW:3, latLen:.3, br:3, depth:4, ang:.75, ang2:.6, lr:.7, curl:.25, trop:[0,.12,-.35,-.6,-.7],
+  {id:'birch', trait:'Người yêu tự do', n:'Bạch dương', arch:'exc', h:[4.2,5], r:.09, whorls:8, perW:3, latLen:.3, br:3, depth:4, ang:.75, ang2:.6, lr:.7, curl:.25, trop:[0,.12,-.35,-.6,-.7],
    leaf:'serrate', lw:.7, ls:.12, ld:7, lcol:['#8fb04a','#a1bd55','#b3c75f'], bark:'birch', bcol:'#ece9e2', fl:null, fruit:'catkin', fcol:'#7b6a45',
    kw:['tự do','gió','đi xa','du lịch','bay','khám phá','phiêu lưu','con đường','bầu trời','nhẹ nhõm','thay đổi','mới mẻ'], vp:{pitchHigh:.7, rhythm:.6, softness:.6},
    why:'thân trắng thanh mảnh, cành non buông nhẹ theo gió'},
-  {id:'maple', n:'Phong', arch:'dec', h:[3.4,4.1], r:.14, tf:.38, lead:4, low:2, br:3, depth:4, ang:.75, ang2:.7, lr:.72, curl:.28, trop:[0,.15,.08,0,0],
+  {id:'maple', trait:'Người sáng tạo', n:'Phong', arch:'dec', h:[3.4,4.1], r:.14, tf:.38, lead:4, low:2, br:3, depth:4, ang:.75, ang2:.7, lr:.72, curl:.28, trop:[0,.15,.08,0,0],
    leaf:'maple', lw:1, ls:.2, ld:6, lcol:['#c2452d','#d8682f','#e39b3a'], bark:'furrow', bcol:'#655650', fl:null, fruit:'samara', fcol:'#b06a3a',
    kw:['vẽ','âm nhạc','hát','đam mê','sáng tạo','nghệ thuật','mùa thu','màu sắc','viết','thiết kế','ý tưởng','cảm hứng'], vp:{pitchVar:.85, energy:.6},
    why:'lá chân vịt đổi màu rực rỡ như một bức tranh'},
-  {id:'ginkgo', n:'Bạch quả', arch:'exc', h:[4,4.8], r:.12, whorls:6, perW:3, latLen:.36, br:2, depth:3, ang:.85, ang2:.6, lr:.65, curl:.3, trop:[0,.2,.1,0],
+  {id:'ginkgo', trait:'Người trầm tư', n:'Bạch quả', arch:'exc', h:[4,4.8], r:.12, whorls:6, perW:3, latLen:.36, br:2, depth:3, ang:.85, ang2:.6, lr:.65, curl:.3, trop:[0,.2,.1,0],
    leaf:'fan', lw:1, ls:.14, ld:11, lcol:['#e3c440','#edd35a','#c9b13a'], bark:'furrow', bcol:'#776a5e', fl:null, fruit:'berry', fcol:'#d9b76a',
    kw:['sách','đọc','suy nghĩ','kiên nhẫn','thời gian','triết lý','ý nghĩa','trầm tư','học hỏi','chiêm nghiệm','hiểu biết','lâu dài'], vp:{rhythm:.25, stability:.8, energy:.35},
    why:'lá rẻ quạt vàng óng, loài cây sống qua hàng nghìn năm'},
-  {id:'crape', n:'Bằng lăng', arch:'dec', h:[3,3.7], r:.11, tf:.32, lead:4, low:1, br:3, depth:4, ang:.55, ang2:.6, lr:.72, curl:.3, trop:[0,.25,.15,.05,0],
+  {id:'crape', trait:'Người mơ mộng', n:'Bằng lăng', arch:'dec', h:[3,3.7], r:.11, tf:.32, lead:4, low:1, br:3, depth:4, ang:.55, ang2:.6, lr:.72, curl:.3, trop:[0,.25,.15,.05,0],
    leaf:'oval', lw:.5, ls:.15, ld:5, lcol:['#5f8f42','#6e9c4b','#7ea956'], bark:'mottled', bcol:'#a8907c', fl:{c:['#a57fd6','#c7a6ee'], p:6, n:220, s:.085, k:3}, fruit:'berry', fcol:'#6a5040',
    kw:['thơ','mơ','mộng','dịu dàng','màu tím','nhẹ nhàng','lãng đãng','buổi chiều','hoài niệm','mong chờ','ước','vu vơ'], vp:{softness:.85, energy:.35, pitchVar:.55},
    why:'chùm hoa tím mộng mơ trên tán hình bình'},
-  {id:'bang', n:'Bàng', arch:'tier', h:[3.6,4.4], r:.14, whorls:4, perW:5, latLen:.48, br:3, depth:3, ang:1.45, ang2:.7, lr:.6, curl:.15, trop:[0,0,.25,.3], upturn:true,
+  {id:'bang', trait:'Người giản dị, gần gũi', n:'Bàng', arch:'tier', h:[3.6,4.4], r:.14, whorls:4, perW:5, latLen:.48, br:3, depth:3, ang:1.45, ang2:.7, lr:.6, curl:.15, trop:[0,0,.25,.3], upturn:true,
    leaf:'obovate', lw:.55, ls:.3, ld:4, lcol:['#4f8a3a','#5f9a42','#46803a'], bark:'furrow', bcol:'#685c54', fl:null, fruit:'berry', fcol:'#6e8b3d',
    kw:['phố','hàng xóm','cà phê','bình yên','thường ngày','đi làm','góc nhỏ','quán','ban công','chợ','con hẻm','buổi sáng'], vp:{energy:.5, rhythm:.5, softness:.5},
    why:'cành xếp tầng ngang như mái hiên phố cũ'},
-  {id:'banyan', n:'Cây si', arch:'dec', h:[3.2,3.8], r:.24, tf:.34, lead:5, low:1, br:3, depth:4, ang:.95, ang2:.7, lr:.68, curl:.35, trop:[0,.15,.12,.05,0], horiz:.35, aerial:true,
+  {id:'banyan', trait:'Người trọng cội nguồn', n:'Cây si', arch:'dec', h:[3.2,3.8], r:.24, tf:.34, lead:5, low:1, br:3, depth:4, ang:.95, ang2:.7, lr:.68, curl:.35, trop:[0,.15,.12,.05,0], horiz:.35, aerial:true,
    leaf:'oval', lw:.5, ls:.12, ld:7, lcol:['#2f5e2a','#3a6b31','#467a38'], bark:'mottled', bcol:'#8a8174', fl:null, fruit:'berry', fcol:'#a8402a',
    kw:['ông','bà','tổ tiên','làng','cội nguồn','truyền thống','chùa','đình','nguồn cội','ký ức xưa','ngày xưa','tuổi thơ'], vp:{pitchHigh:.15, rhythm:.3, stability:.7},
    why:'gốc to, rễ phụ buông xuống như sợi dây nối với cội nguồn'},
   // Loài thứ 13: cây cổ thụ màu nước của thư viện 00GameDevs (Watercolor Tree 2). Dáng do thư viện vẽ, độ lớn, mật độ lá, màu và gió do lời kể và cảm xúc.
-  {id:'ancient', n:'Cổ thụ màu nước', lib:'watercolor', arch:'dec', h:[3.6,4.4], r:.2, tf:.35, lead:4, low:1, br:3, depth:4, ang:.9, ang2:.7, lr:.7, curl:.3, trop:[0,.1,.05,0],
+  {id:'ancient', trait:'Người an nhiên', n:'Cổ thụ màu nước', lib:'watercolor', arch:'dec', h:[3.6,4.4], r:.2, tf:.35, lead:4, low:1, br:3, depth:4, ang:.9, ang2:.7, lr:.7, curl:.3, trop:[0,.1,.05,0],
    leaf:'oval', lw:.5, ls:.15, ld:6, lcol:['#4e9657','#84c960','#264a44'], bark:'mottled', bcol:'#4a5545', fl:null, fruit:null,
    kw:['an yên','an nhiên','thiền','tĩnh lặng','chữa lành','biết ơn','hít thở','chậm lại','thiên nhiên','khu rừng','buông bỏ','tĩnh tâm'], vp:{softness:.75, stability:.85, energy:.3, rhythm:.3},
    why:'cổ thụ tán xòe rộng, lá và ánh sáng loang như một bức tranh màu nước'},
 ];
+
+// 37 loài thêm sau: dựng từ kiến trúc của một loài gốc, đổi dáng, lá, vỏ, hoa, quả và ý nghĩa tính cách
+const EXTRA_SPECIES = [
+ ['pine', {id:'cypress', n:'Bách', trait:'Người chính trực', h:[4.6,5.6], r:.1, whorls:14, perW:4, latLen:.12, ang:.45, ang2:.5, curl:.1, trop:[0,.4,.3,.3], lcol:['#29452f','#2f5236','#244029'], bcol:'#6b4f3c',
+   kw:['ngay thẳng','chính trực','trung thực','nguyên tắc','công bằng','thẳng thắn','lẽ phải','giữ lời','danh dự','đúng sai'], vp:{stability:.9, energy:.55, pitchVar:.2}, why:'thân thẳng tắp, tán thuôn như ngọn nến hướng lên trời'}],
+ ['pine', {id:'spruce', n:'Vân sam', trait:'Người cẩn trọng', h:[4.2,5.2], whorls:12, perW:5, latLen:.34, ang:1.45, ang2:.9, trop:[0,-.25,-.1,0], upturn:false, lcol:['#2c4f45','#335a4e','#3d6656'], bcol:'#6b5544',
+   kw:['cẩn thận','kỹ lưỡng','chu toàn','kế hoạch','sắp xếp','ngăn nắp','chuẩn bị','tỉ mỉ','chi tiết','lo xa'], vp:{stability:.85, rhythm:.3, energy:.4}, why:'tán hình chóp đều đặn, từng tầng cành xếp ngay ngắn'}],
+ ['bang', {id:'araucaria', n:'Bách tán', trait:'Người kỷ luật', h:[4.4,5.4], r:.1, whorls:7, perW:5, latLen:.36, ang:1.5, ang2:.9, curl:.08, trop:[0,0,.2,.25], leaf:'needle', lw:1, ls:.16, ld:12, lcol:['#2f5a3a','#3a6a44','#2a5034'], bark:'plate', bcol:'#7a5a44', fruit:'cone', fcol:'#7b5532',
+   kw:['kỷ luật','đúng giờ','nề nếp','thói quen','lịch trình','quy củ','rèn luyện','tự giác','đều đặn','trật tự'], vp:{stability:.95, rhythm:.45, pitchVar:.15}, why:'cành mọc thành từng tầng đều như những bậc thang'}],
+ ['pine', {id:'juniper', n:'Bách xù', trait:'Người cá tính', h:[2.6,3.4], r:.14, whorls:8, perW:4, latLen:.3, ang:1.1, curl:.7, trop:[0,.15,.1,.05], lcol:['#3e5a4a','#4a6956','#566f5b'], bark:'furrow', bcol:'#7a6352', fruit:'berry', fcol:'#4a5f8a',
+   kw:['cá tính','khác người','độc lập','tự quyết','phong cách','bướng','riêng mình','số đông','gai góc','theo ý mình'], vp:{pitchVar:.75, energy:.6, stability:.4}, why:'thân vặn xoắn, mỗi cây một dáng chẳng giống ai'}],
+ ['pine', {id:'redwood', n:'Cù tùng', trait:'Người hoài bão lớn', h:[5.4,6.4], r:.2, whorls:12, latLen:.22, ang:1.3, trop:[0,-.1,.1,.15], lcol:['#2e5236','#365c3c','#3f6844'], bcol:'#9a4f32',
+   kw:['ước mơ lớn','hoài bão','khát vọng','vươn xa','thành tựu','đỉnh cao','tương lai','tham vọng','lớn lao','làm nên chuyện'], vp:{energy:.8, stability:.75, pitchHigh:.3}, why:'thân đỏ sẫm vươn cao vượt mọi tán rừng'}],
+ ['birch', {id:'casuarina', n:'Phi lao', trait:'Người vững vàng trước sóng gió', h:[4.4,5.4], r:.1, leaf:'needle', lw:.6, ls:.22, ld:12, lcol:['#5f7f55','#6b8a5e','#557448'], bark:'furrow', bcol:'#5e5248', trop:[0,.15,-.2,-.4,-.5], fruit:'cone', fcol:'#6a5238', sway:1.4,
+   kw:['sóng gió','chịu đựng','không bỏ cuộc','biển','gió bão','vững lòng','vượt khó','kiên gan','trụ vững','giông bão'], vp:{stability:.8, energy:.6, softness:.4}, why:'lá kim mảnh rì rào, đứng vững trước gió biển'}],
+ ['birch', {id:'eucalyptus', n:'Bạch đàn', trait:'Người thích nghi nhanh', h:[4.6,5.6], r:.1, leaf:'oval', lw:.3, ls:.2, ld:6, lcol:['#7d9c8a','#8aa996','#6f8f7d'], bark:'mottled', bcol:'#cfc6b4', trop:[0,.2,-.1,-.3,-.4], sway:1.3,
+   kw:['thích nghi','linh hoạt','môi trường mới','chuyển nhà','học nhanh','xoay xở','đổi việc','làm quen','ứng biến','nhanh nhạy'], vp:{rhythm:.75, energy:.6, pitchVar:.5}, why:'lớn nhanh, thân nhẵn bong vỏ, lá xanh bạc hướng nắng'}],
+ ['ginkgo', {id:'poplar', n:'Dương', trait:'Người cầu tiến', h:[4.8,5.8], r:.1, whorls:9, perW:3, latLen:.18, ang:.45, ang2:.4, trop:[0,.5,.4,.3], leaf:'serrate', lw:.8, ls:.13, ld:8, lcol:['#7fa84a','#8db455','#9bbf5f'], bcol:'#8a8270', fruit:'catkin', fcol:'#8a7a50', sway:1.3,
+   kw:['cầu tiến','phát triển bản thân','tiến bộ','học thêm','tốt hơn','phấn đấu','mục tiêu mới','thăng tiến','vươn lên','cải thiện'], vp:{energy:.7, pitchHigh:.6, rhythm:.6}, why:'dáng cột thon, mọi cành đều vươn thẳng lên'}],
+ ['oak', {id:'beech', n:'Dẻ gai', trait:'Người điềm tĩnh', h:[3.6,4.4], r:.16, curl:.25, leaf:'oval', lw:.55, ls:.16, ld:7, lcol:['#5f8a3a','#6c9644','#79a24c'], bark:'smooth', bcol:'#9a9890', fruit:'berry', fcol:'#7a5a35',
+   kw:['điềm tĩnh','bình tĩnh','từ tốn','không vội','nhẫn nại','chậm rãi','thong dong','ôn hòa','giữ bình tĩnh','bình thản'], vp:{stability:.85, rhythm:.25, energy:.4}, why:'vỏ xám nhẵn như đá, tán rộng tỏa bóng mát yên tĩnh'}],
+ ['crape', {id:'elm', n:'Du', trait:'Người đáng tin cậy', h:[3.8,4.6], r:.15, leaf:'serrate', lw:.6, ls:.16, ld:7, lcol:['#4f7d35','#5b8a3e','#679647'], bark:'furrow', bcol:'#6a5d52', fruit:'samara', fcol:'#a7a35a', scMod:{vase:1.8, rx:.55},
+   kw:['giữ chữ tín','đáng tin','lời hứa','đúng hẹn','nhờ cậy','chỗ dựa','tận tâm','có trách nhiệm','đáng tin cậy','giữ lời hứa'], vp:{stability:.85, energy:.55, pitchHigh:.3}, why:'tán hình bình rộng, che mát cả con đường'}],
+ ['oak', {id:'walnut', n:'Óc chó', trait:'Người lý trí', h:[3.4,4.2], curl:.3, leaf:'pinnate', lw:.4, ls:.3, ld:7, lcol:['#557d38','#628a40','#6e9648'], bcol:'#5a4c42', fruit:'berry', fcol:'#5e6b35',
+   kw:['logic','lý trí','phân tích','tính toán','lập luận','khoa học','giải quyết vấn đề','dữ liệu','hợp lý','tư duy'], vp:{stability:.75, softness:.3, pitchVar:.3}, why:'tán rộng, quả vỏ cứng giữ nhân bên trong'}],
+ ['oak', {id:'lim', n:'Lim', trait:'Người cứng cỏi', h:[3.8,4.6], r:.19, leaf:'pinnate', lw:.4, ls:.26, ld:8, lcol:['#2f5a2c','#386632','#42713a'], bark:'plate', bcol:'#5a4a3e', fruit:'pod', fcol:'#4a3a2a',
+   kw:['cứng cỏi','gan lì','không khuất phục','chịu khổ','tự lập','tự đứng lên','không than','rắn rỏi','lì lợm','sắt đá'], vp:{energy:.75, stability:.85, softness:.2}, why:'gỗ rắn như sắt, tán sẫm đứng vững trăm năm'}],
+ ['banyan', {id:'xacu', n:'Xà cừ', trait:'Người độ lượng', h:[4,4.8], r:.22, aerial:false, leaf:'pinnate', lw:.45, ls:.26, ld:7, lcol:['#3d6e30','#477a37','#53863f'], bark:'mottled', bcol:'#8a6f5a', fruit:'berry', fcol:'#7a5a3a',
+   kw:['độ lượng','tha thứ','rộng lượng','bỏ qua','không chấp','bao dung','thông cảm','nhường nhịn','khoan dung','cảm thông'], vp:{softness:.6, stability:.75, pitchHigh:.2}, why:'tán khổng lồ xòe rộng, thân loang lổ che bóng cả góc phố'}],
+ ['banyan', {id:'bodhi', n:'Bồ đề', trait:'Người giàu lòng trắc ẩn', h:[3.8,4.4], aerial:false, leaf:'oval', lw:.7, ls:.17, ld:6, lcol:['#4a8a3a','#56963f','#62a248'], bark:'smooth', bcol:'#8f8679', fruit:'berry', fcol:'#6a3a5a',
+   kw:['thương người','trắc ẩn','từ bi','giúp đỡ','sẻ chia','tử tế','lòng tốt','thiện nguyện','vị tha','làm việc thiện'], vp:{softness:.8, energy:.35, stability:.7}, why:'lá hình tim đuôi nhọn rung nhẹ, tán rộng hiền hòa'}],
+ ['oak', {id:'agarwood', n:'Trầm hương', trait:'Người mạnh lên sau tổn thương', h:[3,3.6], r:.12, curl:.45, leaf:'oval', lw:.45, ls:.14, ld:6, lcol:['#4a7a3e','#558648','#609250'], bark:'smooth', bcol:'#8a7e6c', fruit:'berry', fcol:'#6e7a3a',
+   kw:['tổn thương','vết thương','vượt qua nỗi đau','đứng dậy','trưởng thành','mạnh mẽ hơn','vấp ngã','chữa lành vết thương','sau tất cả','bài học'], vp:{softness:.55, stability:.6, energy:.45}, why:'gỗ chỉ kết hương ở nơi từng bị tổn thương'}],
+ ['mai', {id:'olive', n:'Ô liu', trait:'Người hòa giải', h:[2.8,3.4], r:.16, curl:.7, leaf:'oval', lw:.25, ls:.12, ld:7, lcol:['#8a9a78','#9aa886','#7a8c6a'], bark:'furrow', bcol:'#7a6e5c', fl:null, fruit:'berry', fcol:'#3a4a2a',
+   kw:['hòa giải','hòa bình','dàn xếp','hai phía','không tranh cãi','hòa thuận','gắn kết','trung gian','hàn gắn','êm ấm'], vp:{softness:.7, stability:.7, pitchVar:.35}, why:'thân vặn xoắn già cỗi, lá bạc xanh, biểu tượng của hòa bình'}],
+ ['cherry', {id:'apple', n:'Táo', trait:'Người hào phóng', h:[2.8,3.4], leaf:'oval', lw:.55, ls:.15, ld:6, lcol:['#5f8f3d','#6c9a46','#79a650'], bark:'furrow', bcol:'#6a5848', fl:{c:['#fff4f6','#f7c9d4'], p:5, n:200, s:.1, k:2}, fruit:'berry', fcol:'#c8352a',
+   kw:['hào phóng','chia sẻ','cho đi','tặng quà','khao','đãi','rộng rãi','hết lòng','chăm sóc người khác','san sẻ'], vp:{energy:.6, softness:.6, pitchHigh:.5}, why:'hoa trắng hồng mùa xuân, quả đỏ trĩu cành để chia cho mọi người'}],
+ ['mai', {id:'orange', n:'Cam', trait:'Người tràn đầy năng lượng', h:[2.6,3.2], leaf:'oval', lw:.5, ls:.14, ld:7, lcol:['#2f6a2c','#3a7633','#46823b'], bark:'smooth', bcol:'#6a6050', fl:{c:['#ffffff','#fff6dc'], p:5, n:160, s:.075, k:2}, fruit:'berry', fcol:'#f08a1c',
+   kw:['năng lượng','năng động','sức sống','thể thao','chạy bộ','hoạt bát','sôi nổi','nhiệt tình','khỏe khoắn','tập gym'], vp:{energy:.9, rhythm:.8, pitchHigh:.6}, why:'tán xanh bóng, quả cam rực như những đốm nắng'}],
+ ['mai', {id:'pomelo', n:'Bưởi', trait:'Người đằm thắm', h:[2.8,3.4], leaf:'oval', lw:.6, ls:.17, ld:6, lcol:['#3a6e30','#447a37','#50863f'], bark:'smooth', bcol:'#6a6050', fl:{c:['#ffffff','#f6f1de'], p:5, n:180, s:.09, k:2}, fruit:'berry', fcol:'#c8d64a',
+   kw:['đằm thắm','nết na','hiền dịu','tình cảm','dịu êm','thương nhà','e ấp','nhỏ nhẹ','ân cần','nữ tính'], vp:{softness:.8, energy:.35, pitchVar:.4}, why:'hoa bưởi trắng thơm dịu, đậm đà mà kín đáo'}],
+ ['mai', {id:'starfruit', n:'Khế', trait:'Người hiền hậu, biết đủ', h:[2.6,3.2], leaf:'pinnate', lw:.35, ls:.24, ld:7, lcol:['#4f8a3a','#5b9642','#67a24b'], bark:'smooth', bcol:'#6a5c4c', fl:{c:['#d9789a','#b85c86'], p:5, n:220, s:.05, k:3}, fruit:'berry', fcol:'#e8c43a',
+   kw:['biết đủ','hiền hậu','giản đơn','không tham','an phận','đủ đầy','trân quý','vừa đủ','mộc mạc','chân chất'], vp:{softness:.7, energy:.35, rhythm:.35}, why:'cây khế cổ tích, hoa tím li ti, quả vàng năm cánh'}],
+ ['oak', {id:'jackfruit', n:'Mít', trait:'Người thật thà', h:[3.4,4], r:.16, leaf:'obovate', lw:.5, ls:.2, ld:6, lcol:['#2f5e2a','#386a31','#427638'], bark:'smooth', bcol:'#7a6a58', fruit:'berry', fcol:'#9aa83a',
+   kw:['thật thà','chân thật','nói thẳng','không giả tạo','vụng về','thô mộc','bộc trực','ngay thật','thật lòng','nói thật'], vp:{energy:.55, softness:.45, pitchVar:.3}, why:'vỏ quả xù xì nhưng bên trong ngọt thơm'}],
+ ['flame', {id:'tamarind', n:'Me', trait:'Người hóm hỉnh', h:[3.2,3.8], horiz:.3, leaf:'pinnate', lw:.28, ls:.26, ld:10, lcol:['#5a8f3a','#66a043','#72ab4c'], bark:'furrow', bcol:'#5e5248', fl:{c:['#f2d35a','#e08a5a'], p:5, n:140, s:.05, k:3}, fruit:'pod', fcol:'#8a6a45',
+   kw:['hài hước','vui tính','đùa','chọc cười','tinh nghịch','lém lỉnh','hóm hỉnh','trêu','pha trò','lầy'], vp:{pitchVar:.8, rhythm:.75, energy:.65}, why:'lá me li ti rung rinh, quả chua chua tinh nghịch'}],
+ ['cherry', {id:'peach', n:'Đào', trait:'Người duyên dáng, hiếu khách', h:[2.6,3.2], curl:.45, leaf:'serrate', lw:.3, ls:.16, lcol:['#6a9a45','#77a650','#84b25a'], bcol:'#5a3a32', fl:{c:['#ff8fb4','#ffb6cf'], p:5, n:260, s:.1, k:2}, fruit:'berry', fcol:'#f2a07a',
+   kw:['hiếu khách','duyên dáng','đón tiếp','khách khứa','tiệc','mời bạn','vui vầy','đông vui','bạn mới','niềm nở'], vp:{pitchHigh:.7, energy:.65, softness:.6}, why:'hoa đào hồng thắm báo xuân, đón khách đến nhà'}],
+ ['mai', {id:'plum', n:'Mơ trắng', trait:'Người thanh cao', h:[2.4,3], curl:.8, lcol:['#6a9a4a','#78a655','#86b260'], bark:'furrow', bcol:'#3e3630', fl:{c:['#ffffff','#f2f6f0'], p:5, n:220, s:.085, k:2}, fruit:'berry', fcol:'#d8c24a',
+   kw:['thanh cao','giữ mình','khí chất','thanh lịch','tao nhã','tự trọng','chạy theo','sang trọng','cốt cách','trong sạch'], vp:{softness:.65, stability:.75, pitchHigh:.55}, why:'cành khô gân guốc vẫn nở trắng giữa giá rét'}],
+ ['cherry', {id:'magnolia', n:'Mộc lan', trait:'Người tự tin', h:[3.2,3.8], leaf:'obovate', lw:.5, ls:.2, ld:5, lcol:['#3f6e36','#4a7a3e','#558648'], bark:'smooth', bcol:'#8a8278', fl:{c:['#ffffff','#f6d6e6'], p:6, n:120, s:.17, k:1}, fruit:'catkin', fcol:'#b04a4a',
+   kw:['tự tin','tự tôn','dám nói','tỏa sáng','đám đông','phát biểu','thuyết trình','chủ động','dẫn đầu','quyết đoán'], vp:{energy:.75, stability:.8, pitchVar:.45}, why:'những bông hoa lớn nở kiêu hãnh trên cành'}],
+ ['crape', {id:'bauhinia', n:'Hoa ban', trait:'Người chân thành', h:[2.8,3.4], leaf:'obovate', lw:.7, ls:.15, lcol:['#5f8f42','#6c9c4b','#79a856'], bark:'smooth', bcol:'#7a7064', fl:{c:['#ffffff','#f4c6dc'], p:5, n:200, s:.11, k:2}, fruit:'pod', fcol:'#5a4a35',
+   kw:['chân thành','tình bạn','thật tâm','giữ tình','gắn bó','tri kỷ','tấm lòng','trọn vẹn','bạn thân','tin nhau'], vp:{softness:.7, energy:.5, stability:.65}, why:'hoa ban trắng tinh khôi của núi rừng Tây Bắc'}],
+ ['bang', {id:'bombax', n:'Gạo', trait:'Người bản lĩnh', h:[4.2,5], r:.17, whorls:5, perW:4, latLen:.42, ang:1.35, trop:[0,0,.3,.35], leaf:'obovate', lw:.5, ls:.18, ld:2, lcol:['#5a8a3a','#66963f','#729e48'], bark:'plate', bcol:'#8a7a6c', fl:{c:['#d8261c','#ee4a2a'], p:5, n:160, s:.16, k:1}, fruit:'pod', fcol:'#5a4a35',
+   kw:['bản lĩnh','dám làm','dám chịu','quyết liệt','không sợ','thử thách','đối mặt','can đảm','dũng cảm','liều'], vp:{energy:.85, stability:.7, pitchHigh:.3}, why:'hoa gạo đỏ rực trên cành trơ lá, đứng một mình giữa cánh đồng'}],
+ ['bang', {id:'milkwood', n:'Hoa sữa', trait:'Người kín đáo, sâu sắc', h:[4.2,5], whorls:6, perW:6, latLen:.34, leaf:'obovate', lw:.45, ls:.2, ld:6, lcol:['#2f5e2a','#3a6a31','#467638'], bark:'smooth', bcol:'#8a8278', fl:{c:['#f4f2dc','#e9e6c4'], p:5, n:220, s:.05, k:3}, fruit:'pod', fcol:'#5a4a35',
+   kw:['kín đáo','sâu sắc','ít nói','hướng nội','quan sát','giữ trong lòng','thầm lặng','tinh ý','nội tâm','lặng thầm'], vp:{softness:.65, energy:.3, rhythm:.3}, why:'tán xếp tầng xanh thẫm, hương hoa nồng nàn mỗi độ thu về'}],
+ ['cherry', {id:'sua', n:'Hoa sưa', trait:'Người trong sáng', h:[3.2,3.8], leaf:'pinnate', lw:.35, ls:.2, ld:5, lcol:['#6a9a45','#76a64f','#82b259'], bark:'furrow', bcol:'#6a5e52', fl:{c:['#ffffff','#f7f9f2'], p:5, n:280, s:.06, k:3}, fruit:'pod', fcol:'#8a7a50',
+   kw:['trong sáng','ngây thơ','tinh khôi','thuần khiết','đơn thuần','trong trẻo','tin người','thật tình','vô tư','trong veo'], vp:{softness:.75, pitchHigh:.7, energy:.45}, why:'hoa sưa trắng muốt phủ kín cành như mây'}],
+ ['crape', {id:'cassia', n:'Muồng hoàng yến', trait:'Người rạng rỡ', h:[3.2,3.8], leaf:'pinnate', lw:.4, ls:.26, lcol:['#5f8f3a','#6b9b43','#77a74c'], bark:'smooth', bcol:'#7a7064', fl:{c:['#ffd21f','#ffe45a'], p:5, n:280, s:.085, k:3}, fruit:'pod', fcol:'#3a2a1e',
+   kw:['rạng rỡ','tươi cười','lạc quan','tích cực','tươi sáng','luôn cười','truyền năng lượng','ánh nắng','nhìn mặt tốt','vượt lên'], vp:{energy:.75, pitchHigh:.65, rhythm:.6}, why:'những chùm hoa vàng rực buông như chuỗi nắng'}],
+ ['cherry', {id:'tabebuia', n:'Kèn hồng', trait:'Người hồn nhiên, vui tươi', h:[3.2,3.8], leaf:'oval', lw:.4, ls:.17, lcol:['#5a8a3a','#66963f','#72a248'], bark:'furrow', bcol:'#7a6e64', fl:{c:['#f28ab8','#f6b0d0'], p:5, n:260, s:.1, k:2}, fruit:'pod', fcol:'#6a5a40',
+   kw:['vui tươi','nhí nhảnh','trẻ trung','ríu rít','nhảy múa','ca hát','hồn nhiên','vô tư lự','tươi tắn','tung tăng'], vp:{pitchHigh:.85, rhythm:.75, energy:.75}, why:'hoa kèn hồng rộn rã phủ kín phố mùa khô'}],
+ ['flame', {id:'jacaranda', n:'Phượng tím', trait:'Người tinh tế', h:[3.2,3.8], leaf:'pinnate', lw:.3, ls:.3, ld:9, lcol:['#5a8f45','#66a04f','#72ab58'], bark:'furrow', bcol:'#6e6258', fl:{c:['#8a7ad8','#a99aeb'], p:5, n:280, s:.09, k:2}, fruit:'pod', fcol:'#5a4a35',
+   kw:['tinh tế','thẩm mỹ','gu','chỉn chu','cảm nhận','tiểu tiết','cái đẹp','thời trang','trang trí','sắc sảo'], vp:{softness:.7, pitchVar:.6, energy:.45}, why:'tán lá mịn như lông vũ, hoa tím xanh nhẹ như sương'}],
+ ['mai', {id:'camellia', n:'Sơn trà', trait:'Người khiêm nhường', h:[2.4,3], leaf:'oval', lw:.55, ls:.14, lcol:['#24502a','#2c5c30','#356836'], bark:'smooth', bcol:'#7a6e62', fl:{c:['#d83a4a','#f07080'], p:6, n:140, s:.1, k:1}, fruit:'berry', fcol:'#7a5a3a',
+   kw:['khiêm tốn','khiêm nhường','nhún nhường','cống hiến','không khoe','đứng sau','giúp người','giản dị','phô trương','nhường người'], vp:{softness:.7, energy:.35, stability:.7}, why:'lá xanh thẫm bóng, hoa đỏ nở lặng lẽ giữa mùa đông'}],
+ ['oak', {id:'frangipani', n:'Hoa đại', trait:'Người tận tụy', h:[2.8,3.4], r:.15, lead:3, br:2, depth:4, curl:.3, trop:[0,.3,.25,.2,.1], leaf:'obovate', lw:.4, ls:.3, ld:3, lcol:['#3f7a36','#4a863e','#559248'], bark:'smooth', bcol:'#8a8a7c', fl:{c:['#ffffff','#fbe27a'], p:5, n:140, s:.12, k:2}, fruit:null, noSC:true,
+   kw:['tận tụy','chăm chỉ','siêng năng','cần cù','không ngại khó','miệt mài','chịu khó','tần tảo','chuyên cần','làm việc'], vp:{stability:.75, energy:.55, rhythm:.5}, why:'cành mập phân đôi, hoa trắng nhụy vàng thơm dịu quanh năm'}],
+ ['willow', {id:'locvung', n:'Lộc vừng', trait:'Người chung thủy', h:[2.8,3.4], r:.16, trop:[0,.2,-.3,-.6,-.7], tipLen:1, leaf:'obovate', lw:.45, ls:.2, ld:6, lcol:['#3f7a36','#4a863e','#559248'], bark:'furrow', bcol:'#6a5e4c', fl:{c:['#d42a3a','#e8506a'], p:4, n:200, s:.06, k:3}, fruit:null, sway:1.2,
+   kw:['chung thủy','một lòng','trước sau như một','lâu dài','không đổi thay','son sắt','giữ gìn','người thương','mãi bên nhau','thủy chung'], vp:{softness:.75, stability:.8, energy:.35}, why:'cành rủ bên hồ, chuỗi hoa đỏ buông xuống mặt nước'}],
+ ['oak', {id:'baobab', n:'Bao báp', trait:'Người khác biệt', h:[2.8,3.4], r:.38, tf:.62, lead:4, low:0, br:3, depth:3, ang:1, curl:.35, trop:[0,.25,.1,0], leaf:'oval', lw:.5, ls:.14, ld:4, lcol:['#5a8a3a','#66963f','#729e48'], bark:'smooth', bcol:'#9a8a78', fl:{c:['#ffffff','#f6efe0'], p:5, n:40, s:.14, k:1}, fruit:'berry', fcol:'#8a8a6a', noSC:true,
+   kw:['khác biệt','độc đáo','không giống ai','kỳ lạ','phá cách','sáng kiến','nghĩ khác','đặc biệt','lập dị','độc nhất'], vp:{pitchVar:.7, energy:.55, softness:.4}, why:'thân phình to như chiếc bình, tán nhỏ trên cao, không giống bất kỳ cây nào'}],
+ ['oak', {id:'sophora', n:'Hòe', trait:'Người hiếu học', h:[3.4,4], leaf:'pinnate', lw:.35, ls:.22, ld:8, lcol:['#3f7a36','#4a863e','#559248'], bcol:'#5e544a', fl:{c:['#f4eeb0','#e8df8a'], p:5, n:220, s:.05, k:3}, fruit:'pod', fcol:'#7a8a3a',
+   kw:['hiếu học','ham học','thi đỗ','học bổng','điểm cao','nghiên cứu','kiến thức','tò mò','ham hiểu biết','đi học'], vp:{stability:.7, rhythm:.45, pitchHigh:.5}, why:'cây hòe sân đình, hoa vàng nhạt gắn với đèn sách thi cử'}],
+];
+for (const [base, o] of EXTRA_SPECIES) {
+  const b = SPECIES.find(x => x.id === base);
+  SPECIES.push({...b, lib: undefined, scFrom: o.noSC ? null : base, ...o});
+}
 const LEGACY_SPECIES = 12; // số loài trước khi có cổ thụ màu nước: cây đã gieo giữ nguyên loài cũ
 const FX_NAMES = ['Đom đóm','Phấn hoa','Cánh hoa bay','Sương lấp lánh','Ánh trăng','Bong bóng gió'];
 
@@ -178,7 +260,7 @@ const aiOn = () => !!aiUrl();
 async function aiAsk(mode, text, voice, day) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), mode === 'seed' ? 25000 : 18000);
   try {
-    const r = await fetch(aiUrl(), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({mode, text: String(text || '').slice(0, 4000), voice, day}), signal: ctl.signal});
+    const r = await fetch(aiUrl(), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({mode, text: String(text || '').slice(0, 4000), voice, day, ...(mode === 'seed' ? {catalog: SPECIES.map(x => `${x.id}: ${x.n} — ${x.trait}`)} : {})}), signal: ctl.signal});
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !EMO[d.emotion]) throw Object.assign(new Error(d.error || 'ai ' + r.status), {code: d.error});
     return {emotion: d.emotion, intensity: [1, 2, 3].includes(d.intensity) ? d.intensity : 2, valence: +d.valence || 0, arousal: +d.arousal || 0, crisis: !!d.crisis, reply: String(d.reply || '').slice(0, 400), species: d.species, by: 'ai'};
@@ -211,7 +293,7 @@ const store = {
   wipe() { mem = null; try { localStorage.removeItem(KEY); } catch (e) {} },
 };
 function migrate(d) {
-  if (!d || !d.plant) return null; d.version = d.version || 1; d.checkins = d.checkins || []; d.settings = d.settings || {dayOff: 0};
+  if (!d || !d.plant) return null; d.version = d.version || 1; d.checkins = d.checkins || []; d.settings = d.settings || {}; d.settings.dayOff = 0; delete d.settings.style;
   // Cây gieo trước khi có loài thứ 13 giữ nguyên loài đã suy ra từ 12 loài cũ
   if (!d.plant.spId) d.plant.spId = SPECIES[infer(d.plant.story || d.plant.seed || '', d.plant.voice, LEGACY_SPECIES).sp].id;
   return d;
@@ -297,14 +379,14 @@ function makeGenome(p, forceSp) {
     leafSize: sp.ls * (.88 + (v.softness || .5) * .24),
     leafDensity: sp.ld * (.8 + Math.min(1, tf.words / 120) * .4),
     hue: (R() - .5) * .04, lean: (R() - .5) * .12, az0: R() * 6.28,
-    effect: Math.floor(R() * 6), sway: (sp.id === 'willow' || sp.id === 'birch' ? 1.4 : 1) * (.8 + R() * .4),
+    effect: Math.floor(R() * 6), sway: (sp.sway || (sp.id === 'willow' || sp.id === 'birch' ? 1.4 : 1)) * (.8 + R() * .4),
   };
   G.rarity = Math.round(clamp((1 - inf.rank[0].p) * .6 + R() * .4) * 100);
   return G;
 }
 
 /* ---------- Cảm xúc & tăng trưởng ---------- */
-const nowT = () => Date.now() + (S ? S.settings.dayOff * DAY : 0);
+const nowT = () => Date.now() + (S ? (S.settings.dayOff || 0) * DAY : 0);
 const dayIndex = (t, c) => Math.floor((t - c) / DAY) + 1;
 function climate(list, at) {
   let w = 0, v = 0, a = 0; const dist = {};
@@ -570,6 +652,8 @@ const SC = {
   flame: {cy: .74, rx: .8, ry: .22, n: 700, vase: 2}, maple: {cy: .6, rx: .46, ry: .42, n: 650}, crape: {cy: .64, rx: .4, ry: .38, n: 560, vase: 1.4},
   banyan: {cy: .62, rx: .75, ry: .3, n: 700},
 };
+// Loài dựng từ loài gốc dùng lại dáng tán của loài gốc (có thể chỉnh qua scMod)
+for (const sp of SPECIES) if (!SC[sp.id] && sp.scFrom && SC[sp.scFrom]) SC[sp.id] = {...SC[sp.scFrom], ...(sp.scMod || {})};
 const scCache = {};
 function scBase(G) {
   const sp = SPECIES[G.sp], key = G.seed + '|' + sp.id;
@@ -791,7 +875,7 @@ scene.add(sky); scene.fog = new THREE.Fog(0xf3efe2, 10, 48);
    Hình học theo đúng định dạng của thư viện: brushData = (loại nét, hạt, sắc độ, độ đung đưa), plantRoot, leafMotion.
    Loại nét: 0 vỏ cây · 1 vệt tán · 2 ngọn cỏ · 3 cánh hoa · 4 nhụy · 5 cuống · 6 lá trên cuống · 7 chùm lá răng cưa · 8 chùm kim · 9 lá rơi · 10 kim rơi */
 const GD = window.GD || null;
-const paintOn = () => !!GD && !(S && S.settings && S.settings.style === 'real');
+const paintOn = () => !!GD; // chỉ dùng nét màu nước; nét tả thực chỉ còn là dự phòng khi không tải được thư viện
 const PAINT_T = {value: 0}, PAINT_TINT = {value: new THREE.Color(1, 1, 1)};
 const paintCache = new Map(), libAssets = [];
 // Vá chất liệu của thư viện: hướng nắng trùng mặt trời của vườn, sương xa, ánh ngày/đêm
@@ -1374,15 +1458,11 @@ $('#memList').addEventListener('click', e => {
 
 function bars(rows) { return rows.map(([n, x, c]) => `<div class="meter"><span>${n}</span><div class="mbar"><i style="width:${Math.round(clamp(x / 100) * 100)}%;${c ? '--c:' + c : ''}"></i></div><span>${Math.round(x)}</span></div>`).join(''); }
 function fmt(t) { return new Date(t).toLocaleDateString('vi-VN', {day: 'numeric', month: 'numeric'}); }
-function syncStyle() {
-  if (!GD) { $('#styleSeg').innerHTML = '<span class="small">Không tải được thư viện 00GameDevs, đang dùng nét tả thực.</span>'; return; }
-  document.querySelectorAll('#styleSeg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.s === (paintOn() ? 'paint' : 'real'))));
-}
-$('#styleSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S) return; S.settings.style = b.dataset.s; store.save(S); refresh(); });
+function syncStyle() {}
 function refresh(at = nowT(), quiet) {
   const {st, cl} = buildTree(at), d = st.day; syncStyle();
   $('#pName').textContent = S.plant.name;
-  $('#pMeta').textContent = `Ngày ${d} · ${stageOf(d)}${S.settings.dayOff ? ' · đang tua thời gian' : ''}`;
+  $('#pMeta').textContent = `Ngày ${d} · ${stageOf(d)}`;
   $('#pBar').style.width = Math.max(2, st.growth) + '%';
   const top = cl.top ? EMO[cl.top] : null;
   $('#cName').textContent = top ? top.n : 'Chưa có'; $('#cName').style.color = top ? top.c : '';
@@ -1405,12 +1485,10 @@ function refresh(at = nowT(), quiet) {
   $('#msList').innerHTML = MILESTONES.map(([k, n, s]) => `<li class="ms"><span style="width:4.5em;flex:none">${d >= k ? '<b>Ngày ' + k + '</b>' : 'Ngày ' + k}</span><div class="txt"><b style="color:${d >= k ? '' : 'var(--soft)'}">${n}</b><br><span class="small">${s}</span></div></li>`).join('');
   const lg = S.checkins.slice(-40).reverse();
   $('#logList').innerHTML = lg.length ? lg.map(c => `<li><i class="sw" style="--c:${EMO[c.emotion].c}"></i><div class="txt">${EMO[c.emotion].n} · ${['', 'nhẹ', 'vừa', 'rõ'][c.intensity]}${c.voice ? ' · có giọng nói' : ''}${c.memory ? ' · ký ức' : ''}</div><time>Ngày ${dayIndex(c.ts, S.plant.createdAt)}</time></li>`).join('') : '<li class="small">Chưa có lần ghé thăm nào.</li>';
-  $('#dayOff').value = S.settings.dayOff; $('#dayOffL').textContent = S.settings.dayOff ? `Đang xem trước +${S.settings.dayOff} ngày` : 'Đang ở hiện tại';
   const hit = MILESTONES.find(m => m[0] === d);
   if (hit && !quiet && S.lastMs !== d) { S.lastMs = d; store.save(S); setTimeout(() => toast(`${hit[1]}: ${hit[2]}`), 600); }
 }
 
-$('#dayOff').addEventListener('input', e => { S.settings.dayOff = +e.target.value; store.save(S); refresh(); });
 $('#lapseBtn').addEventListener('click', () => {
   const end = nowT(), total = dayIndex(end, S.plant.createdAt); let i = 1;
   const step = () => { const at = Math.min(end, S.plant.createdAt + (i - .5) * DAY); refresh(at, true); if (i < total) { i += Math.max(1, Math.round(total / 45)); setTimeout(step, 110); } else refresh(); };
@@ -1469,7 +1547,7 @@ function onbPreview() {
 }
 $('#oStory').addEventListener('input', onbPreview);
 function plant(p, createdAt) {
-  S = {version: 2, plant: {id: Math.random().toString(36).slice(2), createdAt, ...p}, checkins: [], settings: {dayOff: 0, style: S && S.settings && S.settings.style || 'paint'}};
+  S = {version: 2, plant: {id: Math.random().toString(36).slice(2), createdAt, ...p}, checkins: [], settings: {dayOff: 0}};
   S.genome = makeGenome(S.plant); S.plant.spId = SPECIES[S.genome.sp].id; return S;
 }
 $('#onbForm').addEventListener('submit', async e => {
@@ -1510,11 +1588,6 @@ function loadDemo() {
   toast('Đây là cây mẫu 45 ngày với dữ liệu minh họa. Vào Cài đặt để xóa và gieo hạt của bạn.');
 }
 $('#oDemo').addEventListener('click', loadDemo);
-
-/* ---------- Xem thử các loài (chỉ để xem, không đổi cây của bạn) ---------- */
-$('#spList').innerHTML = SPECIES.map((sp, i) => `<button data-i="${i}">${sp.n}</button>`).join('');
-$('#spList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; previewSp = +b.dataset.i; refresh(); $('#spBack').hidden = false; });
-$('#spBack').addEventListener('click', () => { previewSp = null; $('#spBack').hidden = true; refresh(); });
 
 /* ---------- Khởi động ---------- */
 S = store.load();

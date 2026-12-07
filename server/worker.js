@@ -15,7 +15,12 @@
  */
 
 const EMOTIONS = ['joy', 'calm', 'grateful', 'excited', 'sad', 'anxious', 'angry', 'tired'];
-const SPECIES = ['oak', 'pine', 'willow', 'cherry', 'mai', 'flame', 'birch', 'maple', 'ginkgo', 'crape', 'bang', 'banyan', 'ancient'];
+// Danh sách loài do app gửi lên lúc gieo hạt (id: tên — tính cách), nên thêm loài mới không cần sửa máy chủ
+const MAX_CATALOG = 120;
+function cleanCatalog(c) {
+  if (!Array.isArray(c)) return [];
+  return c.slice(0, MAX_CATALOG).map(x => String(x).slice(0, 160)).filter(x => /^[a-z0-9_]{2,24}: /.test(x));
+}
 const MAX_TEXT = 4000;
 const PRESETS = {
   deepseek: {base: 'https://api.deepseek.com', model: 'deepseek-flash'},
@@ -28,18 +33,21 @@ function provider(env) {
   const p = PRESETS[id];
   return {id, base: (env.AI_BASE_URL || p.base).replace(/\/+$/, ''), model: env.AI_MODEL || p.model, key: env.AI_API_KEY || env.DEEPSEEK_API_KEY || env.SUBQ_API_KEY || ''};
 }
-// Lược đồ JSON cố định cho nền tảng hỗ trợ structured outputs (SubQ)
-const SCHEMA = {
-  type: 'object', additionalProperties: false,
-  required: ['emotion', 'intensity', 'valence', 'arousal', 'crisis', 'reply', 'species'],
-  properties: {
-    emotion: {type: 'string', enum: EMOTIONS},
-    intensity: {type: 'integer', enum: [1, 2, 3]},
-    valence: {type: 'number'}, arousal: {type: 'number'},
-    crisis: {type: 'boolean'}, reply: {type: 'string'},
-    species: {type: 'object', additionalProperties: false, required: SPECIES, properties: Object.fromEntries(SPECIES.map(k => [k, {type: 'number'}]))},
-  },
-};
+// Lược đồ JSON cho nền tảng hỗ trợ structured outputs (SubQ)
+function schemaFor(ids) {
+  return {
+    type: 'object', additionalProperties: false,
+    required: ['emotion', 'intensity', 'valence', 'arousal', 'crisis', 'reply', 'species'],
+    properties: {
+      emotion: {type: 'string', enum: EMOTIONS},
+      intensity: {type: 'integer', enum: [1, 2, 3]},
+      valence: {type: 'number'}, arousal: {type: 'number'},
+      crisis: {type: 'boolean'}, reply: {type: 'string'},
+      species: {type: 'array', items: {type: 'object', additionalProperties: false, required: ['id', 'score'],
+        properties: {id: ids.length ? {type: 'string', enum: ids} : {type: 'string'}, score: {type: 'number'}}}},
+    },
+  };
+}
 
 const SYSTEM = `Bạn là "Cây lắng nghe" trong trò chơi Living Garden: một cái cây ảo lớn lên trong 30 ngày nhờ những lời tâm sự của người chơi.
 Người chơi KHÔNG tự chọn cảm xúc. Bạn đọc lời kể (tiếng Việt, có thể là chữ chuyển từ giọng nói nên thiếu dấu câu hoặc sai chính tả) và các số đo giọng nói (nếu có), rồi tự cảm nhận tâm trạng của họ.
@@ -54,19 +62,11 @@ crisis: true chỉ khi lời kể có dấu hiệu người chơi muốn tự l�
 
 reply: một hoặc hai câu tiếng Việt, xưng "cây", gọi người chơi là "bạn", ấm áp, ngắn gọn (tối đa 45 từ), nhắc nhẹ tới điều họ kể, có hình ảnh thiên nhiên (lá, nắng, mưa, rễ, gió...). Không phán xét, không khuyên dạy, không chẩn đoán, không nói về tâm lý học. Nếu crisis = true: nói rằng cây rất lo cho bạn, khuyên bạn liên lạc ngay với một người thân tin cậy, hoặc gọi 115 nếu đang nguy hiểm.
 
-species (chỉ khi mode = "seed", là lời kể lúc gieo hạt): cho điểm 0..1 mức hợp của lời kể với từng loài cây:
-oak = sồi (che chở, trách nhiệm, cha mẹ, gánh vác, vững vàng); pine = thông (kiên trì, mục tiêu, nỗ lực, công việc, thi cử, vượt qua);
-willow = liễu rủ (nhớ nhung, cô đơn, mưa, sông hồ, chia tay, lặng lẽ); cherry = anh đào (yêu thương, lãng mạn, hạnh phúc, rung động);
-mai = mai vàng (Tết, gia đình, quê, về nhà, sum họp, hy vọng); flame = phượng vĩ (trường lớp, tuổi học trò, thanh xuân, mùa hè, bạn bè);
-birch = bạch dương (tự do, đi xa, du lịch, khám phá, thay đổi, mới mẻ); maple = phong (sáng tạo, vẽ, âm nhạc, viết, đam mê, mùa thu);
-ginkgo = bạch quả (đọc sách, suy ngẫm, kiên nhẫn, ý nghĩa, chiêm nghiệm); crape = bằng lăng (mơ mộng, thơ, dịu dàng, màu tím, hoài niệm vu vơ);
-bang = bàng (đời thường ở phố, cà phê, hàng xóm, con hẻm, đi làm, ban công); banyan = cây si (ông bà, tổ tiên, làng, chùa đình, tuổi thơ, cội nguồn);
-ancient = cổ thụ màu nước (an yên, thiền, chữa lành, biết ơn, hít thở, chậm lại, thiên nhiên).
-Đọc cả ý ngầm và không khí của lời kể, không chỉ từ khóa. Cho điểm cao cho 1–3 loài hợp nhất, các loài còn lại thấp.
-Khi mode = "checkin" thì species để mọi loài bằng 0.
+species (chỉ khi mode = "seed", là lời kể lúc gieo hạt): đọc xem lời kể và giọng nói bộc lộ người chơi có tính cách thế nào (cả ý ngầm, cách kể, điều họ coi trọng), rồi chọn 3 loài cây trong danh sách "catalog" có ý nghĩa tính cách hợp nhất. Mỗi loài kèm điểm 0..1 (loài hợp nhất điểm cao nhất). Chỉ dùng đúng id có trong catalog.
+Khi mode = "checkin" thì species là mảng rỗng.
 
 Chỉ trả về một đối tượng JSON đúng mẫu sau, không thêm chữ nào khác:
-{"emotion":"sad","intensity":2,"valence":-0.5,"arousal":-0.3,"crisis":false,"reply":"...","species":{"oak":0,"pine":0,"willow":0,"cherry":0,"mai":0,"flame":0,"birch":0,"maple":0,"ginkgo":0,"crape":0,"bang":0,"banyan":0,"ancient":0}}`;
+{"emotion":"sad","intensity":2,"valence":-0.5,"arousal":-0.3,"crisis":false,"reply":"...","species":[{"id":"oak","score":0.8},{"id":"pine","score":0.5},{"id":"willow","score":0.3}]}`;
 
 function cors(req, env) {
   const origin = req.headers.get('Origin') || '';
@@ -92,10 +92,14 @@ function cleanVoice(v) {
   return Object.keys(o).length ? o : null;
 }
 
-function validate(raw, mode) {
+function validate(raw, mode, ids) {
   const o = typeof raw === 'object' && raw ? raw : {};
+  // Trả về dạng {id: điểm}; nhận cả mảng [{id, score}] lẫn đối tượng {id: điểm}
   const species = {};
-  for (const s of SPECIES) species[s] = mode === 'seed' ? +num(o.species && o.species[s], 0, 1).toFixed(3) : 0;
+  if (mode === 'seed') {
+    const list = Array.isArray(o.species) ? o.species : Object.entries(o.species || {}).map(([id, score]) => ({id, score}));
+    for (const x of list.slice(0, 8)) if (x && ids.includes(x.id)) species[x.id] = +num(x.score, 0, 1).toFixed(3);
+  }
   const emotion = EMOTIONS.includes(o.emotion) ? o.emotion : null;
   if (!emotion) return null;
   return {
@@ -109,7 +113,7 @@ function validate(raw, mode) {
   };
 }
 
-function requestBody(pv, env, payload) {
+function requestBody(pv, env, payload, ids) {
   const messages = [
     {role: 'system', content: SYSTEM},
     {role: 'user', content: 'Dữ liệu (json):\n' + JSON.stringify(payload)},
@@ -118,7 +122,7 @@ function requestBody(pv, env, payload) {
     const reasoning = /savant/.test(pv.model);
     // SubQ: nhiệt độ cố định, ép đúng lược đồ JSON; Savant luôn suy nghĩ nên cần nhiều token hơn
     return {model: pv.model, messages, stream: false, max_tokens: reasoning ? 16000 : 900, ...(reasoning ? {reasoning_effort: 'low'} : {}),
-      response_format: {type: 'json_schema', json_schema: {name: 'tree_feeling', strict: true, schema: SCHEMA}}};
+      response_format: {type: 'json_schema', json_schema: {name: 'tree_feeling', strict: true, schema: schemaFor(ids)}}};
   }
   if (pv.id === 'deepseek') {
     const think = env.DEEPSEEK_THINKING === 'enabled';
@@ -127,11 +131,11 @@ function requestBody(pv, env, payload) {
   return {model: pv.model, messages, response_format: {type: 'json_object'}, max_tokens: 900, temperature: 0.7};
 }
 
-async function askModel(pv, env, payload) {
+async function askModel(pv, env, payload, ids) {
   const r = await fetch(pv.base + '/chat/completions', {
     method: 'POST',
     headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pv.key},
-    body: JSON.stringify(requestBody(pv, env, payload)),
+    body: JSON.stringify(requestBody(pv, env, payload, ids)),
   });
   if (!r.ok) throw Object.assign(new Error('upstream ' + r.status), {status: r.status});
   const data = await r.json();
@@ -156,14 +160,17 @@ export default {
     const text = String(body.text || '').slice(0, MAX_TEXT);
     const voice = cleanVoice(body.voice);
     if (!text.trim() && !voice) return json({error: 'empty'}, 400, h);
-    const payload = {mode, text, voice, plantDay: num(body.day, 0, 10000)};
+    const catalog = mode === 'seed' ? cleanCatalog(body.catalog) : [];
+    const ids = catalog.map(x => x.split(':')[0]);
+    const payload = {mode, text, voice, plantDay: num(body.day, 0, 10000), ...(catalog.length ? {catalog} : {})};
 
     // Thử tối đa 2 lần: đôi khi mô hình trả về nội dung rỗng
     for (let i = 0; i < 2; i++) {
       try {
-        const out = validate(await askModel(pv, env, payload), mode);
+        const out = validate(await askModel(pv, env, payload, ids), mode, ids);
         if (out) return json(out, 200, h);
       } catch (e) {
+        console.error('Cây lắng nghe: lỗi gọi mô hình', e && e.message);
         if (e.status === 401 || e.status === 402) return json({error: e.status === 402 ? 'no_balance' : 'bad_key'}, 502, h);
       }
     }
