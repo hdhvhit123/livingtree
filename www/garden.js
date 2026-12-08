@@ -159,6 +159,59 @@ for (const [base, o] of EXTRA_SPECIES) {
   const b = SPECIES.find(x => x.id === base);
   SPECIES.push({...b, lib: undefined, scFrom: o.noSC ? null : base, ...o});
 }
+// Dáng thật của từng loài (tham khảo hình cây ngoài đời): đường bao tán cho bộ mọc cành, số thân, độ cao thân trơn, nét cọ lá
+// shape: ell (trứng), dome (vòm sát đáy), umbrella (ô dù), cone (chóp), egg (rộng phía trên), clumps (nhiều cụm mây), tiers (tầng)
+// brush: 7 lá khía (mặc định), 3 lá đơn to bản, 2 lá kép li ti, 1 cụm lá dày, 8 lá kim; strip: sợi lá rủ
+const FORM = {
+  oak: {tf: .3, sc: {shape: 'clumps', k: 7, br: .5, cy: .58, rx: .62, ry: .36, n: 750}},
+  cherry: {tf: .3, sc: {shape: 'umbrella', th: .6, cy: .62, rx: .62, ry: .28, n: 600, vase: 1.3}},
+  mai: {tf: .22, brush: 3, sc: {cy: .55, rx: .5, ry: .42, n: 380, stems: 3, splay: .45}},
+  flame: {tf: .4, brush: 2, fl: {c: ['#e8402a', '#f36b2e'], p: 5, n: 520, s: .13, k: 3}, sc: {shape: 'umbrella', th: .5, cy: .74, rx: .95, ry: .25, n: 800}},
+  maple: {sc: {shape: 'egg', cy: .6, rx: .5, ry: .42, n: 700}},
+  ginkgo: {brush: 1},
+  crape: {brush: 3},
+  bang: {brush: 3, whorls: 4, perW: 4, depth: 2, br: 5, ld: 6, latLen: .6, ang: 1.5, ang2: .55, trop: [0, -.05, .02, .05], upturn: false, ls: .36},
+  banyan: {tf: .3, brush: 1, ld: 12, sc: {shape: 'dome', cy: .52, rx: .85, ry: .42, n: 800}},
+  pine: {fb: .4, whorls: 7, perW: 4, latLen: .34, ang: 1.2, trop: [0, .15, .25, .3], curl: .25},
+  cypress: {fb: .02, h: [5, 6], whorls: 18, latLen: .1, ang: .35, ang2: .4, ld: 14, brush: 1},
+  spruce: {fb: .03, whorls: 16, perW: 6, latLen: .3, ang: 1.55, ang2: 1, trop: [0, -.35, -.15, 0], upturn: true, lcol: ['#2c4f4f', '#36605c', '#46706a']},
+  araucaria: {fb: .1, h: [5, 6], whorls: 12, perW: 5, latLen: .18, ang: 1.55},
+  juniper: {arch: 'dec', tf: .15, curl: .9, brush: 1, sc: {shape: 'clumps', k: 6, br: .36, cy: .55, rx: .42, ry: .4, n: 420, trop: .05}},
+  redwood: {fb: .45, h: [5.8, 6.8], r: .22, whorls: 12, latLen: .16, ang: 1.4},
+  casuarina: {fb: .3, h: [4.6, 5.6], strip: 1.6, ls: .2, whorls: 9, perW: 3, latLen: .3, trop: [0, .1, -.25, -.45, -.5]},
+  eucalyptus: {arch: 'dec', tf: .5, h: [5, 6], brush: 3, lw: .3, ld: 14, ls: .2, lcol: ['#5f8577', '#6c9384', '#7fa292'], sc: {shape: 'clumps', k: 4, br: .45, cy: .74, rx: .34, ry: .22, n: 450, trop: .15}},
+  poplar: {arch: 'dec', tf: .1, ld: 16, ls: .16, brush: 3, sc: {cy: .54, rx: .2, ry: .46, n: 900, trop: .35}},
+  beech: {tf: .2, brush: 3, ld: 11, sc: {cy: .55, rx: .62, ry: .44, n: 800, yMin: .12}},
+  elm: {tf: .3, sc: {shape: 'umbrella', th: .7, vase: 2.4, cy: .66, rx: .62, ry: .32, n: 650}},
+  walnut: {tf: .35, brush: 2, sc: {cy: .62, rx: .58, ry: .32, n: 480}},
+  lim: {tf: .48, h: [4.2, 5], brush: 1, sc: {shape: 'clumps', k: 5, br: .5, cy: .7, rx: .45, ry: .27, n: 650}},
+  xacu: {tf: .42, h: [4.4, 5.2], brush: 1, sc: {shape: 'dome', cy: .55, rx: .8, ry: .42, n: 850}},
+  bodhi: {tf: .28, brush: 3, ls: .2, sc: {shape: 'dome', cy: .48, rx: .75, ry: .46, n: 800}},
+  agarwood: {tf: .3, brush: 3, sc: {cy: .62, rx: .26, ry: .36, n: 450}},
+  olive: {tf: .3, curl: .9, brush: 3, ld: 12, sc: {shape: 'clumps', k: 6, br: .4, cy: .6, rx: .5, ry: .3, n: 520, stems: 2, splay: .22}},
+  apple: {tf: .25, brush: 3, sc: {cy: .5, rx: .58, ry: .3, n: 520, vase: 1.1}},
+  orange: {tf: .15, brush: 1, sc: {cy: .48, rx: .44, ry: .42, n: 800, yMin: .08}},
+  pomelo: {tf: .22, brush: 3, sc: {cy: .55, rx: .5, ry: .38, n: 650}},
+  starfruit: {tf: .18, brush: 2, sc: {shape: 'dome', cy: .4, rx: .6, ry: .48, n: 650, trop: -.05, stems: 2}},
+  jackfruit: {tf: .3, brush: 3, ls: .22, sc: {shape: 'egg', cy: .6, rx: .38, ry: .4, n: 700}},
+  tamarind: {tf: .3, brush: 2, sc: {shape: 'dome', cy: .55, rx: .7, ry: .42, n: 800}},
+  peach: {tf: .2, sc: {cy: .55, rx: .52, ry: .32, n: 340, vase: 1.7, stems: 2, splay: .35}},
+  plum: {tf: .2, curl: .9, sc: {shape: 'clumps', k: 5, br: .35, cy: .58, rx: .5, ry: .38, n: 300, stems: 2}},
+  magnolia: {tf: .12, brush: 3, ls: .24, sc: {shape: 'cone', cp: .55, cy: .55, rx: .42, ry: .45, n: 650}},
+  bauhinia: {tf: .32, brush: 3, sc: {shape: 'umbrella', th: .6, cy: .62, rx: .55, ry: .3, n: 550}},
+  bombax: {fb: .4, whorls: 5, perW: 3, latLen: .4, ld: 1, brush: 3},
+  milkwood: {fb: .2, h: [4.6, 5.4], whorls: 8, perW: 6, latLen: .26, brush: 3},
+  sua: {tf: .38, brush: 2, sc: {shape: 'umbrella', th: .55, cy: .66, rx: .68, ry: .28, n: 600}},
+  cassia: {tf: .38, brush: 3, fl: {c: ['#ffd21f', '#ffe45a'], p: 5, n: 480, s: .09, k: 4}, sc: {cy: .62, rx: .42, ry: .32, n: 420}},
+  tabebuia: {tf: .4, ld: 3, sc: {shape: 'egg', cy: .64, rx: .42, ry: .3, n: 380}},
+  jacaranda: {tf: .38, brush: 2, fl: {c: ['#8a7ad8', '#a99aeb'], p: 5, n: 640, s: .13, k: 4}, sc: {shape: 'umbrella', th: .5, cy: .7, rx: .75, ry: .26, n: 650, vase: 1.6}},
+  camellia: {tf: .08, brush: 1, ld: 10, sc: {shape: 'cone', cp: .5, cy: .5, rx: .44, ry: .46, n: 900, yMin: .06, stems: 2, splay: .2}},
+  frangipani: {brush: 3},
+  locvung: {brush: 3, trop: [0, .2, -.6, -1.2, -1.4], tipLen: 1.3},
+  baobab: {swell: .6, r: .3, brush: 3},
+  sophora: {tf: .3, brush: 2, sc: {cy: .6, rx: .56, ry: .36, n: 700}},
+};
+for (const sp of SPECIES) if (FORM[sp.id]) Object.assign(sp, FORM[sp.id]);
 const LEGACY_SPECIES = 12; // số loài trước khi có cổ thụ màu nước: cây đã gieo giữ nguyên loài cũ
 const FX_NAMES = ['Đom đóm','Phấn hoa','Cánh hoa bay','Sương lấp lánh','Ánh trăng','Bong bóng gió'];
 
@@ -375,7 +428,7 @@ function makeGenome(p, forceSp) {
     angle2: sp.ang2 * (.85 + R() * .3),
     lenRatio: sp.lr * (.95 + R() * .1),
     curl: sp.curl * (.75 + (v.pitchVar || .4) * .6 + clamp(tf.ques) * .2),
-    firstBranch: (sp.arch === 'dec' ? .55 : .22) + R() * .12,
+    firstBranch: (sp.fb != null ? sp.fb : sp.arch === 'dec' ? .55 : .22) + R() * .12,
     leafSize: sp.ls * (.88 + (v.softness || .5) * .24),
     leafDensity: sp.ld * (.8 + Math.min(1, tf.words / 120) * .4),
     hue: (R() - .5) * .04, lean: (R() - .5) * .12, az0: R() * 6.28,
@@ -653,29 +706,52 @@ const SC = {
   banyan: {cy: .62, rx: .75, ry: .3, n: 700},
 };
 // Loài dựng từ loài gốc dùng lại dáng tán của loài gốc (có thể chỉnh qua scMod)
-for (const sp of SPECIES) if (!SC[sp.id] && sp.scFrom && SC[sp.scFrom]) SC[sp.id] = {...SC[sp.scFrom], ...(sp.scMod || {})};
+for (const sp of SPECIES) if (sp.sc) SC[sp.id] = sp.sc; else if (!SC[sp.id] && sp.scFrom && SC[sp.scFrom]) SC[sp.id] = {...SC[sp.scFrom], ...(sp.scMod || {})};
 const scCache = {};
 function scBase(G) {
   const sp = SPECIES[G.sp], key = G.seed + '|' + sp.id;
   if (scCache[key]) return scCache[key];
   const E = SC[sp.id], H = G.height, R = rng(hashStr(key + '|sc')), y0 = H * sp.tf, D = H * .032, di = H * .32, dk = D * 2.2;
   const cy = H * E.cy, rx = H * E.rx * (G.angle / sp.ang) ** .5, ry = H * E.ry;
-  // Điểm hút trong elipxoit (dáng bình/ô nếu có hệ số vase)
+  // Điểm hút trong đường bao dáng tán của loài (u: 0 đáy tán → 1 đỉnh tán, rho: khoảng cách tới trục / bán kính tán)
+  const sh = E.shape || 'ell', yMin = E.yMin != null ? H * E.yMin : y0 * .9, blobs = [];
+  if (sh === 'clumps') for (let i = 0, k = E.k || 6; i < k; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * .62; blobs.push([Math.cos(a) * d * rx, cy + (R() * 1.6 - .7) * ry * .62, Math.sin(a) * d * rx, (E.br || .42) * (.7 + R() * .6)]); }
+  const inside = (x, y, z) => {
+    const rho = Math.hypot(x, z) / rx, u = (y - (cy - ry)) / (2 * ry);
+    if (u < 0 || u > 1 || rho > 1) return false;
+    if (sh === 'dome') return rho * rho + u * u <= 1;                       // vòm: rộng nhất ở đáy tán (si, xà cừ, bồ đề)
+    if (sh === 'umbrella') { const top = 1 - .38 * rho * rho; return u <= top && u >= top - (E.th || .45); } // ô dù: một lớp tán cong (phượng, me)
+    if (sh === 'cone') return rho <= Math.pow(1 - u, E.cp || 1);            // chóp
+    if (sh === 'egg') return rho <= Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) * (.62 + .5 * u); // trứng ngược: rộng phía trên
+    if (sh === 'clumps') return blobs.some(([bx, by, bz, br]) => ((x - bx) ** 2 + (z - bz) ** 2) / (rx * rx) + ((y - by) / ry) ** 2 <= br * br); // nhiều cụm mây
+    const e = rho * rho + (2 * u - 1) ** 2 <= 1;
+    if (sh === 'tiers') return e && (u * (E.nt || 4) + .25) % 1 < (E.fill || .5); // các tầng lá ngang
+    return e;
+  };
   const A = [];
-  while (A.length < E.n) {
+  for (let tries = 0; A.length < E.n && tries < E.n * 60; tries++) {
     const x = (R() * 2 - 1) * rx, y = cy + (R() * 2 - 1) * ry, z = (R() * 2 - 1) * rx;
-    if ((x * x + z * z) / (rx * rx) + ((y - cy) / ry) ** 2 > 1) continue;
+    if (!inside(x, y, z)) continue;
     if (E.vase && Math.hypot(x, z) > rx * clamp((y - (cy - ry)) / (2 * ry) * E.vase + .15)) continue;
-    if (y < y0 * .9) continue;
+    if (y < yMin) continue;
     A.push({p: new THREE.Vector3(x, y, z), best: null, d: Infinity});
   }
   const nodes = [{p: new THREE.Vector3(0, -.05, 0), parent: -1}];
   const lean = new THREE.Vector3(G.lean, 1, G.lean * .5).normalize();
   const update = from => { for (const a of A) for (let i = from; i < nodes.length; i++) { const d = a.p.distanceTo(nodes[i].p); if (d < a.d) { a.d = d; a.best = i; } } };
-  // Thân: mọc thẳng (hơi nghiêng) tới khi chạm vùng tán
-  while (nodes[nodes.length - 1].p.y < y0) { const last = nodes[nodes.length - 1]; const dir = lean.clone().add(new THREE.Vector3((R() - .5) * G.curl * .3, 0, (R() - .5) * G.curl * .3)).normalize(); nodes.push({p: last.p.clone().addScaledVector(dir, D), parent: nodes.length - 1}); }
+  // Thân: mọc thẳng (hơi nghiêng) tới khi chạm vùng tán; loài nhiều thân (mai, sơn trà, ô liu) tách thân ngay từ gốc
+  const stems = E.stems || 1;
+  for (let s = 0; s < stems; s++) {
+    const a = G.az0 + s * 6.283 / stems + R() * .6, tilt = stems > 1 ? (E.splay || .35) * (.7 + R() * .6) : 0;
+    const sd = lean.clone().add(new THREE.Vector3(Math.cos(a) * tilt, 0, Math.sin(a) * tilt)).normalize(), top = y0 * (s ? .7 + R() * .3 : 1);
+    let pi = 0;
+    while (nodes[pi].p.y < top) {
+      const dir = sd.clone().add(new THREE.Vector3((R() - .5) * G.curl * .3, 0, (R() - .5) * G.curl * .3)).normalize();
+      nodes.push({p: nodes[pi].p.clone().addScaledVector(dir, D), parent: pi}); pi = nodes.length - 1;
+    }
+  }
   update(0);
-  const trop = new THREE.Vector3(0, (sp.trop[2] || 0) * .4 + .1, 0);
+  const trop = new THREE.Vector3(0, E.trop != null ? E.trop : (sp.trop[2] || 0) * .4 + .1, 0);
   for (let it = 0; it < 220 && A.length; it++) {
     const infl = new Map();
     for (const a of A) if (a.d < di) { const n = nodes[a.best], v = a.p.clone().sub(n.p).normalize(); const cur = infl.get(a.best); if (cur) cur.add(v); else infl.set(a.best, v); }
@@ -757,7 +833,7 @@ function skeleton(G, evo, extraTier) {
       }
       d.normalize(); pts.push(pts[i - 1].clone().addScaledVector(d, len / n));
     }
-    const rad = pts.map((_, i) => { const t = i / n; let r = r0 * (1 - (depth === 0 && tree ? .88 : .65) * t); if (depth === 0) r *= 1 + .7 * Math.exp(-i * 1.1); return r; });
+    const rad = pts.map((_, i) => { const t = i / n; let r = r0 * (1 - (depth === 0 && tree ? .88 : .65) * t); if (depth === 0) r *= 1 + .7 * Math.exp(-i * 1.1) + (sp.swell || 0) * Math.sin(Math.PI * Math.min(1, t * 1.05)); return r; });
     out.push({path, depth, pts, rad, birth, span, len, tip: depth === maxD, extra});
     if (depth >= maxD) return;
     const kids = [];
@@ -1055,15 +1131,15 @@ function buildTree(at) {
   if (cl.v > 0) { leafP.lerp(new THREE.Color('#c9d86a'), cl.v * .18); leafA.lerp(new THREE.Color('#f2e27a'), cl.v * .2); }
   else { leafP.lerp(new THREE.Color('#86aebf'), -cl.v * .3); leafA.lerp(new THREE.Color('#bcd8e0'), -cl.v * .3); }
   if (PAINT && leaves.length) {
-    const kind = sp.leaf === 'needle' ? 8 : sp.leaf === 'fan' ? 1 : 7, wr = clamp(sp.lw * 1.3, .6, 1.1), Ux = new THREE.Vector3(1, 0, 0);
+    const kind = sp.brush || (sp.leaf === 'needle' ? 8 : sp.leaf === 'fan' ? 1 : 7), wr = clamp(sp.lw * 1.3, .6, 1.1), Ux = new THREE.Vector3(1, 0, 0);
     leaves.forEach(([m, c, isAcc], i) => {
       m.decompose(_p, _qq, _sv); const sc = _sv.y, V = Y.clone().applyQuaternion(_qq), U = Ux.clone().applyQuaternion(_qq);
       const R = rng(hashStr('pl' + i)), q = lp[i].clone().sub(cc).divide(cr), ql = q.length();
       const nrm = q.clone().normalize().multiplyScalar(.6).add(new THREE.Vector3(0, .8, 0)).normalize();
       const sunL = clamp(q.clone().normalize().dot(SUN_DIR)), w = wAt(lp[i]) * 1.15, k = isAcc ? kAcc : kMain;
       const shade = clamp(.14 + .3 * clamp((q.y + 1) / 2) + .22 * sunL * clamp(ql) + .3 * R(), .04, .97);
-      if (sp.leaf === 'lance') { // liễu: mỗi cụm là một sợi lá rủ dài
-        const L = sc * 2.4, pts = [0, 1, 2, 3, 4].map(j => { const t = j / 4; return _p.clone().addScaledVector(V, L * t).add(new THREE.Vector3(0, -L * t * t * .4, 0)); });
+      if (sp.leaf === 'lance' || sp.strip) { // liễu, phi lao, bạch đàn: mỗi cụm là một sợi lá rủ
+        const L = sc * (sp.strip || 2.4), pts = [0, 1, 2, 3, 4].map(j => { const t = j / 4; return _p.clone().addScaledVector(V, L * t).add(new THREE.Vector3(0, -L * t * t * .4, 0)); });
         kStrip(k, pts, [sc * .04, sc * .11, sc * .1, sc * .07, sc * .02], U, 2, R(), shade, [w, w * 1.15, w * 1.3, w * 1.5, w * 1.7], nrm);
         return;
       }
@@ -1072,6 +1148,8 @@ function buildTree(at) {
         const t = (j + .55) / nS, roll = R() * Math.PI * 2, Vj = V.clone().lerp(nrm, .25 + R() * .2).normalize(), Uj = U.clone().applyAxisAngle(V, roll).projectOnPlane(Vj).normalize();
         const s = sc * (kind === 8 ? .5 : .58) * (1 - j * .07), c0 = _p.clone().addScaledVector(V, sc * t * (kind === 8 ? .75 : 1.05));
         if (kind === 8) kQuad(k, c0, Uj, Vj, s * .55, s, 8, R(), shade, w, nrm);
+        else if (kind === 2) for (let b = -1; b <= 1; b++) { const Ub = Uj.clone().applyAxisAngle(Vj, b * .5), Vb = Vj.clone().applyAxisAngle(Ub.clone().cross(Vj).normalize(), b * .45); kQuad(k, c0.clone().addScaledVector(Uj, b * s * .22), Ub, Vb, s * .16, s * .95, 2, R(), shade, w, nrm); } // lá kép li ti: chùm nét mảnh
+        else if (kind === 3) kQuad(k, c0, Uj, Vj, s * .5 * wr, s * .82, 3, R(), shade, w, nrm); // lá đơn to bản
         else kQuad(k, c0, Uj, Vj, s * wr, s * 1.05, kind, R(), shade, w, nrm);
       }
     });
